@@ -101,23 +101,13 @@ export function QuoteList() {
       <Title
         actions={
           <a className="btn" href={quote("nueva")}>
-            <Plus />
-            Nueva cotización
+            <FileText />
+            Abrir plantilla
           </a>
         }
       >
         Cotizaciones
       </Title>
-      <div className="feature line">
-        <div>
-          <h2>Plantilla de cotización</h2>
-          <p>Cliente, vehículo, trabajos, repuestos, IGV, croquis y PDF.</p>
-        </div>
-        <a className="btn outline" href={quote("nueva")}>
-          <FileText />
-          Abrir plantilla
-        </a>
-      </div>
       <div className="filters">
         {search}
         {filter("estado", "Estado", [
@@ -144,7 +134,11 @@ export function QuoteList() {
           </div>
           <div>
             <Badge>{c.draft ? "Borrador" : status(latest(c))}</Badge>
-            <small>{c.quotes.length} versiones</small>
+            <small>
+              {c.quotes.length === 1
+                ? "1 versión"
+                : c.quotes.length + " versiones"}
+            </small>
           </div>
           <strong>
             {money(c.draft ? totals(c.draft).total : latest(c)!.total)}

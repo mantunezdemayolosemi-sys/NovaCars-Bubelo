@@ -12,6 +12,7 @@ import {
   Chat,
   Empty,
   useSearch,
+  Filters,
   Missing,
 } from "../components/UI";
 import {
@@ -85,8 +86,12 @@ export function Leads() {
           </a>
         </nav>
       )}
-      <div className="filters">
-        {search}
+      <Filters
+        search={search}
+        active={["estado", "asesor", "prioridad", "origen"].some(
+          (k) => !!val(k),
+        )}
+      >
         {filter("estado", "Estado", list.map(state))}
         {filter(
           "asesor",
@@ -96,7 +101,7 @@ export function Leads() {
         {isPending
           ? filter("prioridad", "Prioridad", ["Vencida", "Vigente"])
           : filter("origen", "Origen", sources)}
-      </div>
+      </Filters>
       {!filtered.length && <Empty />}
       {filtered.map((c) => (
         <Row

@@ -1,17 +1,12 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  LayoutDashboard,
-  Inbox,
-  Clock3,
+  House,
+  MessagesSquare,
   Users,
-  Car,
-  ClipboardList,
-  FileText,
-  ClipboardCheck,
+  Wrench,
   Wallet,
-  ChartNoAxesCombined,
-  Bell,
+  ChevronDown,
   Settings as Cog,
   ArrowLeft,
   UserRound,
@@ -23,7 +18,8 @@ import { actors, canPay, canSell, roles } from "./services";
 import { Provider, useApp, panel } from "./context/app";
 import { Brand, Missing } from "./components/UI";
 import { Public } from "./pages/Public";
-import { Dashboard, Reports } from "./pages/Reports";
+import { Dashboard } from "./pages/Dashboard";
+import { Reports } from "./pages/Reports";
 import { Leads, Directory } from "./pages/Sales";
 import { QuoteList } from "./pages/Quotes";
 import { Orders } from "./pages/Orders";
@@ -34,29 +30,41 @@ import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./assets/switzer";
 import "./assets/app.css";
+import "./assets/panel.css";
 function App() {
   const { role, path, select, by } = useApp(),
     [open, toggle] = useState(false);
-  if (path[0] !== "panel") return <Public />;
   const sell = canSell(role),
     admin = role === "Administración";
   const routes = [
-    ["", "Resumen", LayoutDashboard, Dashboard, true],
-    ["solicitudes", "Solicitudes", Inbox, Leads, sell],
-    ["pendientes", "Pendientes", Clock3, Leads, sell],
-    ["clientes", "Clientes", Users, Directory, sell],
-    ["vehiculos", "Vehículos", Car, Directory, sell],
-    ["cotizaciones", "Cotizaciones", FileText, QuoteList, sell],
-    ["ordenes", "Órdenes", ClipboardList, Orders, true],
-    ["checklist", "Checklist", ClipboardCheck, Orders, role !== "Caja"],
-    ["cobros", "Cobros", Wallet, Reports, canPay(role)],
-    ["reportes", "Reportes", ChartNoAxesCombined, Reports, admin],
-    ["recordatorios", "Recordatorios", Bell, Reminders, sell],
-    ["configuracion", "Configuración", Cog, Settings, admin],
+    ["", "Inicio", Dashboard, true],
+    ["solicitudes", "Solicitudes", Leads, sell],
+    ["pendientes", "Pendientes", Leads, sell],
+    ["cotizaciones", "Cotizaciones", QuoteList, sell],
+    ["ordenes", "Órdenes", Orders, true],
+    ["checklist", "Checklist", Orders, role !== "Caja"],
+    ["clientes", "Lista de clientes", Directory, sell],
+    ["vehiculos", "Vehículos", Directory, sell],
+    ["recordatorios", "Recordatorios", Reminders, sell],
+    ["cobros", "Cobros y costos", Reports, canPay(role)],
+    ["reportes", "Reportes", Reports, admin],
+    ["configuracion", "Configuración", Settings, admin],
+  ] as const;
+  const groups = [
+    ["Atención", MessagesSquare, ["solicitudes", "cotizaciones", "pendientes"]],
+    ["Taller", Wrench, ["ordenes", "checklist"]],
+    ["Clientes", Users, ["clientes", "vehiculos", "recordatorios"]],
+    ["Caja", Wallet, ["cobros", "reportes"]],
   ] as const;
   const section = path[1] || "",
     current = routes.find(([id]) => section === id),
-    Page = current?.[3];
+    Page = current?.[2];
+  const [expanded, expand] = useState<string | undefined>(
+    () => groups.find(([, , ids]) => ids.some((id) => id === section))?.[0],
+  );
+  const active = (id: string) =>
+    id === section ? ("page" as const) : undefined;
+  if (path[0] !== "panel") return <Public />;
   if (section === "acceso")
     return (
       <main tabIndex={-1} className="wrap section narrow">
@@ -84,46 +92,111 @@ function App() {
     );
   return (
     <div className="panel">
-      <aside className={open ? "show" : ""}>
-        <Brand />
+      <aside
+        className={open ? "show" : ""}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && open) {
+            toggle(false);
+            document.getElementById("menu-toggle")?.focus();
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) toggle(false);
+        }}
+      >
+        <Brand home={panel()} />
         <button
+          id="menu-toggle"
           className="burger"
+          aria-controls="main-menu"
           aria-expanded={open}
           aria-label="Menú del panel"
           onClick={() => toggle(!open)}
         >
-          {open ? <X /> : <Menu />}
+          {open ? <X /> : <Menu />} {open ? "Cerrar" : "Menú"}
         </button>
-        <nav>
-          {routes.map(
-            ([id, title, Icon, , allow]) =>
-              allow && (
+        <nav
+          id="main-menu"
+          aria-label="Panel del taller"
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) toggle(false);
+          }}
+        >
+          <a href={panel()} aria-current={active("")}>
+            <House />
+            Inicio
+          </a>
+          {groups.map(([name, Icon, ids]) => {
+            const items = routes.filter(
+              ([id, , , allowed]) => allowed && ids.some((n) => id === n),
+            );
+            if (!items.length) return null;
+            if (items.length === 1)
+              return (
                 <a
-                  key={id}
-                  aria-current={id === section ? "page" : undefined}
-                  onClick={() => toggle(false)}
-                  href={panel(id)}
+                  key={name}
+                  href={panel(items[0][0])}
+                  aria-current={active(items[0][0])}
                 >
                   <Icon />
-                  {title}
+                  {items[0][1]}
                 </a>
-              ),
-          )}
-          <a href="#/">
-            <ArrowLeft />
-            Volver al inicio
-          </a>
+              );
+            const show = expanded === name;
+            const key = "menu-" + ids[0];
+            return (
+              <div key={name} className="nav-group">
+                <button
+                  aria-controls={key}
+                  aria-expanded={show}
+                  onClick={() => expand(show ? undefined : name)}
+                >
+                  <Icon />
+                  {name}
+                  <ChevronDown />
+                </button>
+                <div id={key} hidden={!show}>
+                  {items.map(([id, title]) => (
+                    <a key={id} href={panel(id)} aria-current={active(id)}>
+                      {title}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          <div className="nav-footer">
+            {admin && (
+              <a
+                href={panel("configuracion")}
+                aria-current={active("configuracion")}
+              >
+                <Cog />
+                Configuración
+              </a>
+            )}
+            <a href="#/">
+              <ArrowLeft />
+              Ir a la web
+            </a>
+          </div>
         </nav>
       </aside>
       <main className="desk" tabIndex={-1}>
         <div className="account line">
+          {section && (
+            <a href={panel()} className="link home-link">
+              <House />
+              Inicio
+            </a>
+          )}
           <span>Modo demostración</span>
           <a className="link" href={panel("acceso")}>
             <UserRound />
             {by} · {role}
           </a>
         </div>
-        {Page && current?.[4] ? (
+        {Page && current?.[3] ? (
           <Page />
         ) : (
           <Missing

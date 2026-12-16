@@ -9,11 +9,17 @@ import { ArrowLeft, ChevronRight, Copy, MessageCircle, X } from "lucide-react";
 import { useApp, panel, recordClick } from "../context/app";
 import type { Event, Identity, Tx } from "../services";
 import { fmt } from "../utils/core";
-export function Brand({ identity }: { identity?: Identity }) {
+export function Brand({
+  identity,
+  home = "#/",
+}: {
+  identity?: Identity;
+  home?: string;
+}) {
   const { db } = useApp(),
     id = identity || db.identity;
   return (
-    <a className="brand" href="#/" aria-label={id.name}>
+    <a className="brand" href={home} aria-label={id.name}>
       {id.logo ? (
         <img src={id.logo} alt="" />
       ) : (
@@ -38,17 +44,19 @@ export function Title({
   children,
   actions,
   back,
+  backText = "Volver",
 }: {
   children: Node;
   actions?: Node;
   back?: string;
+  backText?: string;
 }) {
   return (
     <>
       {back && (
         <a className="back" href={back}>
           <ArrowLeft />
-          Volver
+          {backText}
         </a>
       )}
       <div className="line heading">
@@ -182,6 +190,42 @@ export function Badge({
   warn?: boolean;
 }) {
   return <span className={"badge" + (warn ? " warn" : "")}>{children}</span>;
+}
+export function Filters({
+  search,
+  children,
+  active,
+}: {
+  search: Node;
+  children: Node;
+  active: boolean;
+}) {
+  const [open, show] = useState(active);
+  return (
+    <div className="filter-group">
+      <div className="filter-query">
+        {search}
+        <button
+          type="button"
+          className="btn outline"
+          aria-expanded={open}
+          aria-controls="filter-options"
+          onClick={() => show(!open)}
+        >
+          {open
+            ? "Ocultar filtros"
+            : active
+              ? "Filtros activos"
+              : "Más filtros"}
+        </button>
+      </div>
+      {open && (
+        <div id="filter-options" className="filters">
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }
 export function useSearch(defaults: Record<string, string> = {}) {
   const params = new URLSearchParams(location.hash.split("?")[1]);

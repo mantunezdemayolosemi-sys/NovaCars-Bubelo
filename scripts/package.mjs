@@ -32,6 +32,13 @@ page = page
       "</script></body>",
   );
 await writeFile("Bubelo.html", page);
+await writeFile(
+  "Panel.html",
+  `<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0;url=./Bubelo.html#/panel">
+<title>Panel del taller</title><a href="./Bubelo.html#/panel">Abrir el panel del taller</a></html>`,
+);
 await build({
   configFile: false,
   build: {

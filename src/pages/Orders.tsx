@@ -14,6 +14,7 @@ import {
   cambiarEstado,
   claim,
   revisit,
+  type Role,
   type Job,
 } from "../services";
 import { order, lead, panel, go, useApp } from "../context/app";
@@ -29,6 +30,7 @@ import {
   Missing,
   Log,
   useSearch,
+  Filters,
 } from "../components/UI";
 import {
   check,
@@ -45,30 +47,34 @@ import {
 import { Reception, Evaluation, Delay } from "./Reception";
 import { Versions } from "./Quotes";
 import { Payments } from "./Reports";
-export function action(c: Job) {
+function nextStep(c: Job, role: Role) {
   const o = c.order;
-  return [
-    "recepcion",
-    "recepcion",
-    "evaluacion",
-    "evaluacion",
-    "cotizaciones",
-    "trabajo",
-    "trabajo",
-    "entrega",
-    "resumen",
-    "trabajo",
-    "entrega",
-    "resumen",
-  ][stages.indexOf(o.stage)];
+  if (role === "Caja") return ["cobros", "Ver cobros y costos"];
+  if (
+    o.stage === "Lista para entregar" &&
+    canPay(role) &&
+    balance(c) > 0 &&
+    !o.authorization
+  )
+    return ["cobros", "Registrar el pago"];
+  const steps: Record<typeof o.stage, string[]> = {
+    "Cotización inicial aceptada": ["recepcion", "Coordinar el recojo"],
+    "Recojo coordinado": ["recepcion", "Recibir el vehículo"],
+    Recibida: ["evaluacion", "Evaluar el vehículo"],
+    "Evaluación en ruta y taller": ["evaluacion", "Continuar la evaluación"],
+    "Confirmación final": ["cotizaciones", "Revisar la cotización"],
+    "En trabajo": ["trabajo", "Abrir el checklist"],
+    "Control de calidad": ["trabajo", "Revisar la calidad"],
+    "En espera": ["trabajo", "Revisar el retraso"],
+    "Lista para entregar": ["entrega", "Preparar la entrega"],
+    "Devolución pendiente": ["entrega", "Registrar la devolución"],
+    Entregada:
+      balance(c) > 0 && canPay(role) ? ["cobros", "Revisar el saldo"] : [],
+    Cancelada: [],
+  };
+  return steps[o.stage];
 }
-export function OrderRows({
-  list,
-  checklist = false,
-}: {
-  list: Job[];
-  checklist?: boolean;
-}) {
+function OrderRows({ list }: { list: Job[] }) {
   const { role } = useApp();
   if (!list.length) return <Empty />;
   return (
@@ -78,19 +84,12 @@ export function OrderRows({
         <span>Vehículo</span>
         <span>Cliente</span>
         <span>Estado</span>
-        <span>
-          {checklist ? "Checklist" : canPay(role) ? "Saldo" : "Técnico"}
-        </span>
+        <span>{canPay(role) ? "Saldo" : "Técnico"}</span>
       </div>
       {list.map((c) => {
-        const o = c.order,
-          n = o.tasks.filter((t) => t.done).length + Number(!!o.quality);
+        const o = c.order;
         return (
-          <a
-            className="orderline"
-            key={o.id}
-            href={order(o.id, checklist ? "trabajo" : "")}
-          >
+          <a className="orderline" key={o.id} href={order(o.id)}>
             <code>{o.id}</code>
             <div>
               <strong>
@@ -102,15 +101,7 @@ export function OrderRows({
             </div>
             <span>{c.client.name}</span>
             <Badge warn={!!o.delay}>{o.stage}</Badge>
-            <b>
-              {checklist
-                ? n + " / " + (o.tasks.length + 1)
-                : canPay(role)
-                  ? o.final
-                    ? money(balance(c))
-                    : "—"
-                  : o.tech}
-            </b>
+            <b>{canPay(role) ? (o.final ? money(balance(c)) : "—") : o.tech}</b>
           </a>
         );
       })}
@@ -139,90 +130,137 @@ export function Orders() {
         (val("grupo") === "saldo" && balance(c) > 0)),
   );
   const diagnosis = checklist && params.get("tipo") === "evaluacion";
-  const examSample = all.find((c) => c.order.stage === "Recibida");
-  const sample = all.find((c) => c.order.stage === "En trabajo");
+  const filtering = ["q", "estado", "grupo"].some((k) => !!val(k));
+  const showAll = params.get("todas") === "1";
+  const applicable = list.filter((c) =>
+    diagnosis ? c.order.receipt : c.order.final,
+  );
+  const queue = applicable.filter((c) =>
+    diagnosis
+      ? !c.order.exam.closed
+      : ["En trabajo", "Control de calidad", "En espera"].includes(
+          c.order.stage,
+        ),
+  );
+  const visible = showAll || filtering ? applicable : queue;
   return (
     <>
       <Title
         actions={
-          checklist
-            ? diagnosis
-              ? examSample && (
-                  <a
-                    className="btn"
-                    href={order(examSample.order.id, "evaluacion")}
-                  >
-                    Evaluar · {examSample.order.id}
-                  </a>
-                )
-              : sample && (
-                  <a className="btn" href={order(sample.order.id, "trabajo")}>
-                    Abrir checklist · {sample.order.id}
-                  </a>
-                )
-            : canSell(role) && (
-                <a className="btn" href={panel("solicitudes?estado=Cotizada")}>
-                  Abrir desde solicitud
-                </a>
-              )
+          !checklist &&
+          canSell(role) && (
+            <a className="btn" href={panel("solicitudes?estado=Cotizada")}>
+              Abrir desde solicitud
+            </a>
+          )
         }
       >
-        {checklist ? "Checklist de trabajo" : "Órdenes"}
+        {checklist ? "Checklist del taller" : "Órdenes"}
       </Title>
       {checklist && (
-        <nav className="tabs">
-          <a aria-current={!diagnosis} href={panel("checklist")}>
-            Trabajo y calidad
-          </a>
-          <a aria-current={diagnosis} href={panel("checklist?tipo=evaluacion")}>
-            Evaluación de 9 puntos
-          </a>
-          {role === "Administración" && (
-            <a href={panel("configuracion?plantillas=1")}>Editar plantillas</a>
-          )}
-        </nav>
-      )}
-      {diagnosis ? (
-        <p>
-          Registra los hallazgos durante el traslado y en el taller. Puedes
-          adaptar las pruebas a cada vehículo.
-        </p>
-      ) : (
-        checklist && (
+        <>
+          <nav aria-label="Tipo de checklist" className="tabs">
+            <a aria-current={!diagnosis} href={panel("checklist")}>
+              Trabajo y calidad
+            </a>
+            <a
+              aria-current={diagnosis}
+              href={panel("checklist?tipo=evaluacion")}
+            >
+              Evaluación de 9 puntos
+            </a>
+          </nav>
           <p>
-            Abre una orden para asignar tareas, documentar resultados y
-            completar el control de calidad. El trabajo se habilita tras la
-            aprobación final.
+            {diagnosis
+              ? "Elige un vehículo para registrar las pruebas en ruta y en el taller."
+              : "Elige un vehículo para marcar las tareas y revisar la calidad del trabajo."}
           </p>
-        )
+        </>
       )}
-      <div className="filters">
-        {search}
+      <Filters
+        search={search}
+        active={["estado", "grupo"].some((k) => !!val(k))}
+      >
         {filter("estado", "Estado", stages)}
         {filter(
           "grupo",
           "Grupo",
           canPay(role) ? ["activas", "saldo"] : ["activas"],
         )}
-      </div>
-      {diagnosis ? (
+      </Filters>
+      {checklist ? (
         <>
-          {!list.filter((c) => c.order.receipt).length && <Empty />}
-          {list
-            .filter((c) => c.order.receipt)
-            .map((c) => (
-              <Row key={c.id} href={order(c.order.id, "evaluacion")}>
-                <code>{c.order.id}</code>
-                <b>{carName(c)}</b>
-                <span>{c.order.exam.by}</span>
-                <Badge>
-                  {c.order.exam.closed ? "Cerrada" : c.order.exam.phase}
-                </Badge>
-              </Row>
-            ))}
+          {!filtering && (
+            <div className="line checklist-title">
+              <h2>{showAll ? "Todas las órdenes" : "Por completar"}</h2>
+              <a
+                className="link"
+                href={panel(
+                  "checklist?" +
+                    (diagnosis ? "tipo=evaluacion&" : "") +
+                    "todas=" +
+                    (showAll ? 0 : 1),
+                )}
+              >
+                {showAll ? "Ver pendientes" : "Ver todas"}
+              </a>
+            </div>
+          )}
+          {!visible.length && (
+            <Empty>
+              {filtering
+                ? "No hay resultados para esta búsqueda."
+                : "No hay órdenes en esta lista."}
+            </Empty>
+          )}
+          {visible.map((c) => (
+            <Row
+              key={c.id}
+              href={order(c.order.id, diagnosis ? "evaluacion" : "trabajo")}
+            >
+              <div>
+                <b>
+                  {c.car.brand} {c.car.model}
+                </b>
+                <small>
+                  <code>{c.car.plate || "Sin placa"}</code>
+                </small>
+              </div>
+              <div>
+                {c.client.name}
+                <small>
+                  <code>{c.order.id}</code>
+                </small>
+              </div>
+              <Badge warn={!!c.order.delay}>
+                {diagnosis
+                  ? c.order.exam.closed
+                    ? "Evaluación cerrada"
+                    : c.order.exam.phase
+                  : c.order.stage}
+              </Badge>
+              <strong>
+                {diagnosis
+                  ? c.order.exam.closed
+                    ? "Ver evaluación"
+                    : "Evaluar"
+                  : c.order.quality
+                    ? "Ver checklist"
+                    : "Abrir checklist"}
+              </strong>
+            </Row>
+          ))}
+          {role === "Administración" && (
+            <a
+              className="link edit-template"
+              href={panel("configuracion?plantillas=1")}
+            >
+              Editar plantillas de trabajo
+            </a>
+          )}
         </>
       ) : (
-        <OrderRows list={list} checklist={checklist} />
+        <OrderRows list={list} />
       )}
     </>
   );
@@ -244,7 +282,7 @@ function Detail({ c }: { c: Job }) {
     ...(role === "Caja"
       ? []
       : [
-          ["trabajo", "Checklist"],
+          ["trabajo", "Checklist de trabajo"],
           ["entrega", "Entrega"],
         ]),
     ...(canPay(role) ? [["cobros", "Cobros y costos"]] : []),
@@ -252,23 +290,20 @@ function Detail({ c }: { c: Job }) {
       ? [["historial", "Historial"]]
       : []),
   ];
-  const next = tabs.find(
-    ([k]) => k === (role === "Caja" ? "cobros" : action(c)),
-  );
+  const [key, instruction] = nextStep(c, role);
+  const next =
+    tabs.some((t) => t[0] === key) &&
+    key !== tab &&
+    !(tab === "entrega" && key === "cobros") &&
+    (role !== "Técnico" || ["evaluacion", "trabajo"].includes(key));
   if (!tabs.some((t) => t[0] === tab))
     return <Missing message="Sección sin acceso" to={order(id)} />;
   return (
     <>
       <Title
-        back={panel("ordenes")}
-        actions={
-          next &&
-          next[0] !== tab &&
-          next[0] !== "resumen" && (
-            <a className="btn" href={order(id, next[0])}>
-              {next[1]} <ArrowRight />
-            </a>
-          )
+        back={tab === "resumen" ? panel("ordenes") : order(id)}
+        backText={
+          tab === "resumen" ? "Ver todas las órdenes" : "Resumen de la orden"
         }
       >
         {id} · {c.car.plate || c.car.model}
@@ -279,13 +314,24 @@ function Detail({ c }: { c: Job }) {
         </p>
         <Badge warn={!!o.delay}>{o.stage}</Badge>
       </div>
-      <nav className="tabs">
-        {tabs.map(([key, label]) => (
-          <a aria-current={tab === key} key={key} href={order(id, key)}>
-            {label}
+      <div className="order-step">
+        <label>
+          Sección de la orden
+          <select value={tab} onChange={(e) => go(order(id, e.target.value))}>
+            {tabs.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {next && (
+          <a className="btn" href={order(id, key)}>
+            {instruction}
+            <ArrowRight />
           </a>
-        ))}
-      </nav>
+        )}
+      </div>
       {tab === "resumen" && (
         <>
           <div className="facts">

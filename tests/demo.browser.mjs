@@ -74,6 +74,7 @@ try {
     await btn("Continuar por WhatsApp");
     await p.keyboard.press("Escape");
     await link("Acceso al panel");
+    await btn("Atención");
     await link("Solicitudes");
     await p.locator(".record").filter({ hasText: "Cliente Prueba" }).click();
     await field("summary", "Confirmado");
@@ -144,7 +145,7 @@ try {
     await btn("Aprobar todo");
     await idle();
     await link("Ver orden");
-    await p.locator(".tabs").getByText("Checklist").click();
+    await link("Abrir el checklist");
     await p.locator(".workrow").first().waitFor();
     for (const box of await p.locator(".workrow input[type=checkbox]").all())
       await box.check();
@@ -153,7 +154,7 @@ try {
     await p.reload();
     await btn("Pasar a control de calidad");
     await btn("Lista para entregar");
-    await p.locator(".tabs").getByText("Cobros y costos").click();
+    await link("Registrar cobro");
     await p
       .locator("form")
       .filter({ hasText: "Guardar costo" })
@@ -166,12 +167,13 @@ try {
     await p.locator("input[name=complete]:checked").waitFor();
     await btn("Registrar cobro");
     await visible("Pago completo");
-    await p.locator(".tabs").getByText("Entrega").click();
+    await link("Preparar la entrega");
     await p.locator("[name=keys]").check();
     await p.locator("[name=objects]").check();
     await field("feedback", "Conforme");
     await btn("Confirmar entrega");
     await idle();
+    await btn("Caja");
     await link("Reportes");
     await visible("Margen directo");
     await p
@@ -201,6 +203,7 @@ try {
         "panel/ordenes/OS-0006/trabajo",
         "panel/ordenes/OS-0003/evaluacion",
         "panel/cobros",
+        "panel/cobros/registrar",
         "panel/reportes",
         "panel/recordatorios",
         "panel/configuracion",
@@ -215,7 +218,41 @@ try {
       }
     }
     await at("panel/checklist?tipo=evaluacion");
-    await visible("Evaluar · OS-0003");
+    await p.locator(".record").filter({ hasText: "OS-0003" }).click();
+    await visible("Evaluación técnica");
+    await at("panel");
+    const menu = p.locator("#main-menu");
+    assert.equal(await menu.locator(".nav-group button").count(), 4);
+    assert.equal(await menu.locator(".nav-group a:visible").count(), 0);
+    await p.getByRole("searchbox").fill("DE-M006");
+    await p.locator(".lookup a").filter({ hasText: "OS-0006" }).click();
+    await link("Abrir el checklist");
+    await p.locator(".workrow").first().waitFor();
+    await p.getByLabel("Sección de la orden").selectOption("historial");
+    await p.waitForURL("**/OS-0006/historial");
+    await p.setViewportSize({ width: 360, height: 820 });
+    await btn("Menú del panel");
+    await btn("Atención");
+    await btn("Taller");
+    assert.equal(await menu.getByText("Solicitudes").isVisible(), false);
+    await link("Checklist");
+    await p.locator(".record").filter({ hasText: "OS-0006" }).click();
+    await p.locator(".workrow").first().waitFor();
+    await link("Inicio");
+    await p
+      .locator(".tasks a")
+      .filter({ hasText: "Registrar un cobro" })
+      .click();
+    await p.getByRole("searchbox").fill("DEM008");
+    await p.locator(".record").filter({ hasText: "OS-0008" }).click();
+    await visible("Compromiso vencido");
+    await link("Inicio");
+    await p
+      .locator(".tasks a")
+      .filter({ hasText: "Preparar una cotización" })
+      .click();
+    await visible("Plantilla de cotización");
+    await p.setViewportSize({ width: 1440, height: 900 });
     await at("panel/ordenes");
     await p.getByRole("searchbox").fill("OS-0006");
     await p.locator(".orderline").first().waitFor();

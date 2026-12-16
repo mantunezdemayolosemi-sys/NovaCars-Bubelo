@@ -1,29 +1,19 @@
 import { useState } from "react";
 import {
-  ArrowUpRight,
-  CalendarDays,
-  CircleAlert,
-  FileText,
-  ClipboardCheck,
-  Timer,
-  Bell,
-} from "lucide-react";
-import {
-  canPay,
-  canSell,
-  jobs,
   methods,
+  jobs,
   report,
   conversion,
   registrarPago,
   job,
   log,
-  reminderState,
   type Job,
 } from "../services";
-import { useApp, order, panel, quote } from "../context/app";
+import { useApp, order, panel } from "../context/app";
 import {
   today,
+  match,
+  carName,
   fmt,
   money,
   cents,
@@ -31,162 +21,16 @@ import {
   balance,
   paid,
   final,
-  latest,
-  finished,
 } from "../utils/core";
-import { Title, Row, Form, Field, Empty, Check } from "../components/UI";
-import { OrderRows } from "./Orders";
-export function Dashboard() {
-  const { role, db, by } = useApp(),
-    list = jobs(db, role),
-    active = list.filter((c) => !finished(c.order)),
-    ready = active.filter((c) => c.order.stage === "Lista para entregar"),
-    pending = db.cases.filter(
-      (c) => !c.closed && latest(c) && !latest(c)!.decision,
-    );
-  const info = canPay(role) ? report({ db, role }, today(-29), today()) : null,
-    held = active.filter((c) => c.order.delay);
-  const states = [...new Set(active.map((c) => c.order.stage))];
-  const reminders = db.reminders.filter(
-    (r) => reminderState(db, r) === "Vencida",
-  );
-  return (
-    <>
-      <Title
-        actions={
-          <span className="date">
-            <CalendarDays />
-            Últimos 30 días
-          </span>
-        }
-      >
-        Resumen
-      </Title>
-      <div className="stats">
-        <a href={panel("ordenes?grupo=activas")}>
-          Órdenes activas<strong>{active.length}</strong>
-        </a>
-        {canSell(role) && (
-          <a href={panel("pendientes")}>
-            Por aprobar<strong>{pending.length}</strong>
-          </a>
-        )}
-        <a href={panel("ordenes?estado=Lista+para+entregar")}>
-          Listas para entregar<strong>{ready.length}</strong>
-        </a>
-        {info && (
-          <>
-            <a href={panel("cobros")}>
-              Cobrado<strong>{money(info.received).replace(".00", "")}</strong>
-            </a>
-            <a href={panel("ordenes?grupo=saldo")}>
-              Por cobrar
-              <strong>{money(info.pending).replace(".00", "")}</strong>
-            </a>
-          </>
-        )}
-      </div>
-      {role !== "Caja" && (
-        <div className="tools">
-          {canSell(role) && (
-            <a href={quote("nueva")}>
-              <FileText />
-              Plantilla de cotización
-              <ArrowUpRight />
-            </a>
-          )}
-          <a href={panel("checklist")}>
-            <ClipboardCheck />
-            Checklist de trabajo
-            <ArrowUpRight />
-          </a>
-          {canSell(role) && (
-            <a href={panel("recordatorios")}>
-              <Bell />
-              Recordatorios · {reminders.length}{" "}
-              {reminders.length === 1 ? "vencido" : "vencidos"}
-              <ArrowUpRight />
-            </a>
-          )}
-        </div>
-      )}
-      <div className="split">
-        <section>
-          <h2>Estado de las órdenes</h2>
-          {!active.length && <Empty />}
-          {states.map((s) => {
-            const count = active.filter((c) => c.order.stage === s).length;
-            return (
-              <a
-                className="bar"
-                key={s}
-                href={panel("ordenes?estado=" + encodeURIComponent(s))}
-              >
-                {s}
-                <div>
-                  <i style={{ width: (100 * count) / active.length + "%" }} />
-                </div>
-                <code>{count}</code>
-              </a>
-            );
-          })}
-        </section>
-        <section className="urgent">
-          <h2>Atención prioritaria</h2>
-          {info?.overdue.map((v) => (
-            <a href={order(v.id, "cobros")} key={v.id} className="danger">
-              <CircleAlert />
-              <span>
-                Compromiso vencido
-                <small>
-                  {v.id} · {money(v.amount)}
-                </small>
-              </span>
-            </a>
-          ))}
-          {held.map((c) => (
-            <a
-              href={order(c.order.id, role === "Caja" ? "resumen" : "trabajo")}
-              key={c.id}
-            >
-              <Timer />
-              <span>
-                {c.order.delay!.reason}
-                <small>
-                  {c.order.id} · {fmt(c.order.delay!.review)}
-                </small>
-              </span>
-            </a>
-          ))}
-          {canSell(role) &&
-            pending.map((c) => (
-              <a key={c.id} href={quote(c.id)}>
-                <FileText />
-                <span>
-                  Aprobación pendiente
-                  <small>
-                    {c.id} · {c.client.name}
-                  </small>
-                </span>
-              </a>
-            ))}
-          {!held.length &&
-            !info?.overdue.length &&
-            (!canSell(role) || !pending.length) && (
-              <Empty>Sin alertas para {by}.</Empty>
-            )}
-        </section>
-      </div>
-      <div className="line">
-        <h2>Órdenes recientes</h2>
-        <a className="link" href={panel("ordenes")}>
-          Ver todas <ArrowUpRight />
-        </a>
-      </div>
-      <OrderRows list={list.slice(0, 5)} />
-    </>
-  );
-}
+import {
+  Title,
+  useSearch,
+  Row,
+  Form,
+  Field,
+  Empty,
+  Check,
+} from "../components/UI";
 export function Payments({ c }: { c: Job }) {
   const { role, by, save } = useApp(),
     [key, renew] = useState(uid),
@@ -344,11 +188,48 @@ export function Payments({ c }: { c: Job }) {
     </>
   );
 }
+function PaymentPicker() {
+  const { db, role } = useApp();
+  const { val, search } = useSearch();
+  const list = jobs(db, role).filter(
+    (c) =>
+      balance(c) > 0 && match(val("q"), c.client.name, c.order.id, carName(c)),
+  );
+  return (
+    <>
+      <Title back={panel()}>Registrar un cobro</Title>
+      <p>
+        Elige la orden del cliente. Solo aparecen los vehículos con saldo
+        pendiente.
+      </p>
+      <div className="filters">{search}</div>
+      {!list.length && (
+        <Empty>
+          {val("q")
+            ? "No encontramos saldos pendientes para esta búsqueda."
+            : "Todos los pagos están al día."}
+        </Empty>
+      )}
+      {list.map((c) => (
+        <Row key={c.id} href={order(c.order.id, "cobros")}>
+          <b>{c.client.name}</b>
+          <span>{carName(c)}</span>
+          <code>{c.order.id}</code>
+          <strong>{money(balance(c))}</strong>
+        </Row>
+      ))}
+      <a className="link edit-template" href={panel("cobros")}>
+        Ver todos los cobros y costos
+      </a>
+    </>
+  );
+}
 export function Reports() {
   const { db, role, path } = useApp(),
     [start, from] = useState(today(-29)),
     [end, to] = useState(today()),
     [service, choose] = useState("");
+  if (path[1] === "cobros" && path[2] === "registrar") return <PaymentPicker />;
   const full = path[1] === "reportes";
   const data =
     start && end && start <= end
@@ -356,7 +237,17 @@ export function Reports() {
       : null;
   return (
     <>
-      <Title>{full ? "Reportes" : "Cobros y costos"}</Title>
+      <Title
+        actions={
+          !full && (
+            <a className="btn" href={panel("cobros/registrar")}>
+              Registrar un cobro
+            </a>
+          )
+        }
+      >
+        {full ? "Reportes" : "Cobros y costos"}
+      </Title>
       <div className="filters">
         <Field
           label="Desde"

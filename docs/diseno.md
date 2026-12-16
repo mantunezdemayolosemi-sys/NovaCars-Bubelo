@@ -4,7 +4,7 @@ La revisión actual aplica Saira de ancho variable a títulos, Switzer a la nave
 
 La portada amplía el vehículo y simula iluminación de estudio sobre el fondo oscuro. El giro completo dura 52 segundos. Se puede pausar, arrastrar o controlar con el teclado. La preferencia de movimiento reducido evita el giro automático. Si WebGL no está disponible, se muestra una imagen del mismo vehículo.
 
-La navegación pública y cada área operativa usan rutas independientes. Las órdenes organizan su contenido en pestañas. El resumen ofrece accesos a la plantilla de cotización, el checklist y los recordatorios. Los estados incluyen texto y las listas se reorganizan para pantallas pequeñas.
+La navegación pública y cada área operativa usan rutas independientes. El menú muestra Inicio y agrupa el trabajo diario en Atención, Taller, Clientes y Caja. Se despliega un grupo a la vez. Cada orden propone la siguiente acción y permite consultar las demás secciones en un selector. Inicio reúne búsquedas, tareas frecuentes, avisos y un resumen desplegable. Los estados incluyen texto y las listas se reorganizan para pantallas pequeñas.
 
 ## Recursos
 

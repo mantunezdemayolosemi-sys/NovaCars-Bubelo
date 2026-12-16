@@ -13,9 +13,15 @@ npm ci
 npm run build
 ```
 
-Abre **Bubelo.html** en Chrome. La compilación genera este archivo portátil en la raíz, el sitio en `dist/` y un módulo de prueba en `dist/bubelo.js`. El HTML funciona sin servidor. Durante la primera compilación se intenta descargar Switzer desde Fontshare. Si esa descarga falla, se utiliza la fuente local IBM Plex Sans.
+Abre **Bubelo.html** en Chrome para ver la web o **Panel.html** para acceder directamente al taller. Mantén ambos archivos juntos. La compilación genera este archivo portátil en la raíz, el sitio en `dist/` y un módulo de prueba en `dist/bubelo.js`. El HTML funciona sin servidor. Durante la primera compilación se intenta descargar Switzer desde Fontshare. Si esa descarga falla, se utiliza la fuente local IBM Plex Sans.
 
 Para desarrollo usa `npm run dev` o `npm start`. Para revisar la compilación utiliza `npm run preview`. Los datos de un archivo local, el servidor de desarrollo y el de previsualización pueden pertenecer a orígenes distintos. Repite el recorrido en el mismo navegador y origen. Usa una sola pestaña para escribir.
+
+## Cómo usar el panel
+
+En **Inicio** busca por placa, cliente o número de orden. También puedes registrar una solicitud, preparar una cotización, abrir el checklist o registrar un cobro. **Por atender** reúne los avisos. Despliega **Resumen del taller** para ver los importes, las cotizaciones por aprobar y las órdenes recientes.
+
+Abre un grupo del menú para ver sus opciones. En celular toca **Menú**. Dentro de una orden, usa el botón que propone la próxima tarea o elige otra opción en **Sección de la orden**. Las opciones dependen del perfil.
 
 ## Dónde encontrar cada función
 
@@ -23,14 +29,14 @@ Para desarrollo usa `npm run dev` o `npm start`. Para revisar la compilación ut
 | --- | --- |
 | Web pública | `#/`, `#/servicios`, `#/como-trabajamos`, `#/evaluacion` |
 | Panel y perfil | `#/panel`, `#/panel/acceso` |
-| Consultas, solicitudes y pendientes | `#/panel/solicitudes`, `#/panel/pendientes` |
-| Clientes y vehículos | `#/panel/clientes`, `#/panel/vehiculos` |
-| Plantilla de cotización | Resumen → Plantilla de cotización o `#/panel/cotizaciones/nueva` |
-| PDF y decisión del cliente | Cotizaciones → abrir versión → Imprimir o guardar PDF / Vista del cliente |
-| Recepción y pruebas | Órdenes → OS-0002 → Recepción. Checklist → Evaluación de 9 puntos → OS-0003 |
-| Tareas y revisión final | Checklist → Abrir checklist → OS-0006. OS-0007 está en control de calidad |
-| Pagos y costos | Cobros → abrir orden. OS-0008 conserva una deuda histórica vencida de S/ 400 |
-| Reportes y posventa | Reportes, Recordatorios y ficha de orden entregada |
+| Atención → Solicitudes y Pendientes | `#/panel/solicitudes`, `#/panel/pendientes` |
+| Clientes → Lista de clientes y Vehículos | `#/panel/clientes`, `#/panel/vehiculos` |
+| Plantilla de cotización | Inicio → Preparar una cotización o `#/panel/cotizaciones/nueva` |
+| PDF y decisión del cliente | Atención → Cotizaciones → abrir versión → Imprimir o guardar PDF / Vista del cliente |
+| Recepción y pruebas | Taller → Órdenes → OS-0002 → Recibir el vehículo. Taller → Checklist → Evaluación de 9 puntos → OS-0003 |
+| Tareas y revisión final | Inicio → Abrir el checklist → OS-0006. OS-0007 está en control de calidad |
+| Pagos y costos | Caja → Cobros y costos → abrir orden. OS-0008 conserva una deuda histórica vencida de S/ 400 |
+| Reportes y posventa | Caja → Reportes, Clientes → Recordatorios y ficha de orden entregada |
 | Identidad, entrega, servicios y tareas | Configuración |
 | Reiniciar | Configuración → Restaurar datos de demostración. La confirmación borra cambios y evidencia local |
 
