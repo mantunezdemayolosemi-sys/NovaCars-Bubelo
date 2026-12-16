@@ -1,51 +1,61 @@
 # Importaciones Bubelo S.A.C.
 
-Prototipo local de atención automotriz. Esta primera entrega contiene **la propuesta gráfica, el modelo de datos y las reglas de negocio**. La interfaz está pendiente de aprobación. La compilación actual genera una biblioteca de TypeScript para el navegador.
+Demo navegable de atención automotriz en español, con React, TypeScript y Vite. Usa exclusivamente datos de prueba. El acceso al panel abre Administración para facilitar el recorrido. El menú de perfil permite cambiar el rol.
 
-## Propuesta interactiva
+[Inicio](docs/demo/inicio.jpg) · [Inicio móvil](docs/demo/inicio-movil.jpg) · [Panel](docs/demo/panel.jpg) · [Panel móvil](docs/demo/panel-movil.jpg) · [Cotización](docs/demo/cotizacion.jpg) · [Checklist](docs/demo/checklist.jpg)
 
-Tras instalar las dependencias, ejecuta `npm run propuesta` y abre `docs/propuestas/v2/Bubelo.html` en Chrome. La primera compilación obtiene Switzer con curl desde Fontshare. El resultado incluye el vehículo 3D, los recursos locales y una muestra navegable del panel. Prueba la maqueta con `npm run test:propuesta`.
+## Abrir la aplicación
 
-[Portada](docs/propuestas/v2/home1440.jpg) · [Panel](docs/propuestas/v2/dashboard1440.jpg) · [Portada móvil](docs/propuestas/v2/home390.jpg) · [Panel móvil](docs/propuestas/v2/dashboard390.jpg) · [Diseño y créditos](docs/diseno.md)
-
-La interfaz definitiva sigue pendiente de aprobación. La propuesta muestra las cifras ficticias calculadas por los servicios de la demo y permite consultarlas sin modificar datos.
-
-## Ejecutar las pruebas
-
-Usa Node.js 22.12 o posterior de la rama 22 y npm. Desde la carpeta del repositorio ejecuta lo siguiente.
+Con Node.js 22.12 o posterior de la rama 22 y npm, ejecuta desde la raíz del repositorio lo siguiente.
 
 ```sh
 npm ci
-npm run check
-npm run test:browser
+npm run build
 ```
 
-- `npm test` ejecuta las pruebas de reglas con Vitest una vez. `npm start` y `npm run dev` las mantienen activas durante la edición.
-- `npm run build` verifica TypeScript y genera `dist/bubelo.js` con Vite.
-- `npm run check` combina las pruebas y la compilación.
-- `npm run test:browser` verifica IndexedDB con Playwright y Google Chrome instalado. Para usar Chromium de Playwright, ejecuta `npx playwright install chromium` y luego `CHROMIUM_CHANNEL=chromium npm run test:browser`.
-- `npm run format` aplica Prettier.
+Abre **Bubelo.html** en Chrome. La compilación genera este archivo portátil en la raíz, el sitio en `dist/` y un módulo de prueba en `dist/bubelo.js`. El HTML funciona sin servidor. Durante la primera compilación se intenta descargar Switzer desde Fontshare. Si esa descarga falla, se utiliza la fuente local IBM Plex Sans.
 
-No se necesitan credenciales. El navegador de prueba usa un contexto temporal y un origen interceptado, sin servidor externo.
+Para desarrollo usa `npm run dev` o `npm start`. Para revisar la compilación utiliza `npm run preview`. Los datos de un archivo local, el servidor de desarrollo y el de previsualización pueden pertenecer a orígenes distintos. Repite el recorrido en el mismo navegador y origen. Usa una sola pestaña para escribir.
 
-## Organización
+## Dónde encontrar cada función
 
-- `src/services` contiene los tipos, operaciones, permisos, almacenamiento, seguimiento y reportes.
-- `src/data` contiene datos ficticios y las zonas del croquis.
-- `src/utils` contiene cálculos en céntimos, formatos de moneda PEN y fechas en hora de Lima.
-- `src/assets` conserva los recursos gráficos. El croquis y sus zonas proceden de la plantilla de cotización proporcionada. La imagen del automóvil es ilustrativa y fue generada con IA.
-- `tests` contiene pruebas unitarias, del recorrido comercial y del almacenamiento del navegador.
-- `docs` contiene las propuestas de diseño y los [criterios de revisión](docs/verificacion.md).
-- `.github/workflows` ejecuta pruebas y compilación en GitHub Actions.
+| Pantalla | Ruta o acceso |
+| --- | --- |
+| Web pública | `#/`, `#/servicios`, `#/como-trabajamos`, `#/evaluacion` |
+| Panel y perfil | `#/panel`, `#/panel/acceso` |
+| Consultas, solicitudes y pendientes | `#/panel/solicitudes`, `#/panel/pendientes` |
+| Clientes y vehículos | `#/panel/clientes`, `#/panel/vehiculos` |
+| Plantilla de cotización | Resumen → Plantilla de cotización o `#/panel/cotizaciones/nueva` |
+| PDF y decisión del cliente | Cotizaciones → abrir versión → Imprimir o guardar PDF / Vista del cliente |
+| Recepción y pruebas | Órdenes → OS-0002 → Recepción. Checklist → Evaluación de 9 puntos → OS-0003 |
+| Tareas y revisión final | Checklist → Abrir checklist → OS-0006. OS-0007 está en control de calidad |
+| Pagos y costos | Cobros → abrir orden. OS-0008 conserva una deuda histórica vencida de S/ 400 |
+| Reportes y posventa | Reportes, Recordatorios y ficha de orden entregada |
+| Identidad, entrega, servicios y tareas | Configuración |
+| Reiniciar | Configuración → Restaurar datos de demostración. La confirmación borra cambios y evidencia local |
 
-La propuesta visual se mantiene separada de la futura interfaz en React. La lógica de negocio funciona sin React.
+Consulta el [guion de prueba](docs/verificacion.md) y las [decisiones de diseño y créditos](docs/diseno.md). Las propuestas anteriores se conservan en `docs/propuestas`. El comando `npm run propuesta` reconstruye la antigua maqueta de solo lectura como `Bubelo-v2.html`.
 
-## Uso y restricciones
+## Perfiles y reglas
 
-Administración configura la identidad y las excepciones, corrige cobros y revisa márgenes. Recepción coordina la atención y documenta las entregas. Técnico trabaja en órdenes asignadas. Caja registra movimientos. Son perfiles simulados para evaluar el recorrido en un navegador con datos ficticios.
+Administración puede recorrer toda la demo, editar las plantillas, autorizar excepciones y corregir cobros con motivo. Recepción atiende solicitudes, coordina el recojo, emite cotizaciones y registra entregas. Técnico consulta las órdenes asignadas y documenta las pruebas y el trabajo. Caja registra pagos externos y costos.
 
-`localRepository.read()` carga los datos iniciales una sola vez. Las operaciones se ejecutan con `commit` sobre una copia. IndexedDB guarda los registros y evidencias en una misma transacción y rechaza revisiones desactualizadas. `restore(localRepository, tx, true)` exige perfil de Administración y confirmación explícita. Reemplaza la base local y elimina sus archivos. La prueba de navegador comprueba el reinicio.
+El importe inicial aceptado permite abrir la orden. El diagnóstico cierra con ratificación o revisión. Una selección parcial requiere revisar las dependencias y aprobar una versión nueva. Solo una versión final autorizada genera saldo. La entrega exige pago completo por defecto. Cada excepción requiere habilitación, autorización de Administración, motivo, saldo vigente y fecha de compromiso. Si el importe cambia antes de entregar, hay que autorizarlo otra vez.
 
-La política inicial exige el pago total. Para permitir una excepción, Administración debe habilitarla y autorizar la orden individual. La autorización registra motivo, saldo calculado, fecha de compromiso, responsable y hora. Si cambia el saldo antes de entregar, debe autorizarse nuevamente. La orden de ejemplo OS-0008 tiene una excepción histórica pendiente, incluso con la política actual desactivada.
+## Verificación
 
-La demo no valida identidades reales ni procesa pagos ni envía mensajes. Quedan pendientes las pantallas, navegación, impresión A4 y las pruebas de interacción. Para producción se necesitan permisos en servidor, almacenamiento privado, enlaces verificables, copias y validación de concurrencia entre dispositivos.
+```sh
+npm run check
+node tests/storage.browser.mjs
+npm run test:demo
+```
+
+`check` ejecuta Vitest, el análisis de tipos y la compilación. Las pruebas de navegador utilizan Playwright y Chrome en contextos temporales. Como alternativa, instala Chromium con `npx playwright install chromium` y define `CHROMIUM_CHANNEL=chromium`. GitHub Actions ejecuta ambos grupos de pruebas. `npm run format` aplica Prettier.
+
+## Organización y límites
+
+- `src/pages` reúne las vistas públicas, el panel y los flujos por orden. `src/components` contiene componentes compartidos y la escena 3D.
+- `src/context` coordina sesión, navegación y confirmación de escrituras. `src/services` contiene reglas, permisos, reportes y persistencia. `src/data` incluye ejemplos y zonas del croquis. `src/utils` calcula importes en céntimos y fechas de Lima.
+- `src/assets` contiene recursos gráficos y estilos. `scripts` genera la versión portátil. `tests` y `.github/workflows` comprueban el proyecto.
+
+IndexedDB guarda los datos y archivos juntos. El control de revisiones rechaza escrituras desactualizadas. Los perfiles, los enlaces de cliente y WhatsApp son simulaciones locales. No hay autenticación real, acceso entre dispositivos, envío de mensajes, respaldo remoto ni procesamiento de dinero. Para producción hacen falta un servidor que aplique permisos y vigencias, almacenamiento privado y copias verificadas.

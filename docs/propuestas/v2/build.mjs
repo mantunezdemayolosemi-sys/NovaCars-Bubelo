@@ -57,7 +57,7 @@ const page = (await readFile("preview.html", "utf8")).replace(
     "</script></body>",
 );
 await writeFile(
-  "Bubelo.html",
+  "Bubelo-v2.html",
   page
     .replace("<!--styles-->", () => "<style>" + css + "</style>")
     .replace(

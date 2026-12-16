@@ -4,17 +4,20 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "vitest",
-    "dev": "vitest",
-    "build": "tsc --noEmit && vite build",
+    "start": "npm run dev",
+    "dev": "node scripts/font.mjs && vite",
+    "build": "node scripts/font.mjs && tsc --noEmit && vite build && node scripts/package.mjs",
     "test": "vitest run",
     "check": "npm test && npm run build",
-    "format": "prettier --write src tests docs *.md package.json tsconfig.json vite.config.ts",
+    "format": "prettier --write src scripts tests *.md package.json tsconfig.json vite.config.ts index.html",
     "test:browser": "npm run build && node tests/storage.browser.mjs",
     "propuesta": "node docs/propuestas/v2/build.mjs",
-    "test:propuesta": "npm run propuesta && node docs/propuestas/v2/verify.mjs"
+    "test:propuesta": "npm run propuesta && node docs/propuestas/v2/verify.mjs",
+    "preview": "vite preview",
+    "test:demo": "node tests/demo.browser.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/saira": "^5.3.1",
     "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",

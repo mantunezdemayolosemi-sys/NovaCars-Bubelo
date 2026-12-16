@@ -5,7 +5,7 @@ const browser = await chromium.launch({
   channel: process.env.CHROMIUM_CHANNEL || "chrome",
   args: ["--enable-unsafe-swiftshader"],
 });
-const url = new URL("./Bubelo.html", import.meta.url).href;
+const url = new URL("./Bubelo-v2.html", import.meta.url).href;
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },

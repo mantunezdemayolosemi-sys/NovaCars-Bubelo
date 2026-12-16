@@ -10,3 +10,5 @@ test-results/
 .DS_Store
 *.local
 *.tsbuildinfo
+/Bubelo.html
+docs/propuestas/v2/Bubelo-v2.html

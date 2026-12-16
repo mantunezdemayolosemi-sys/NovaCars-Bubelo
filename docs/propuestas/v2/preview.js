@@ -46,7 +46,7 @@ import {
   latest,
   finished,
 } from "../../../src/utils/core";
-import photo from "./assets/diagnostico.jpg";
+import photo from "../../../src/assets/diagnostico.jpg";
 const $ = (s) => document.querySelector(s);
 const icons = {
   UserRound,

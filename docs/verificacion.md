@@ -1,6 +1,6 @@
 # Guion de verificación
 
-Las pruebas automáticas cubren reglas y persistencia. La lista manual queda pendiente hasta aprobar e integrar las pantallas.
+Las pruebas automáticas cubren reglas, persistencia y el recorrido en Chrome. Esta lista permite repetir la revisión antes de cada presentación.
 
 ## Recorrido de presentación
 
@@ -11,7 +11,7 @@ Las pruebas automáticas cubren reglas y persistencia. La lista manual queda pen
 5. Registrar una demora, avisar y reanudar. Completar tareas y corregir una observación. Registrar S/ 600 de costos completos sin impuesto. Cobrar S/ 1 000, entregar y comprobar margen de S/ 400.
 6. Repetir con entrega excepcional. Verificar bloqueo con saldo, habilitación por Administración, autorización con motivo y vencimiento, alerta después de la fecha de pago, reducción tras un abono y retiro de la alerta al cancelar la deuda.
 
-## Lista manual pendiente
+## Lista de revisión manual
 
 - [ ] Revisar la portada, los servicios, el formulario y los enlaces hash en escritorio y celular.
 - [ ] Probar cada perfil y el bloqueo de rutas al cambiar de usuario.

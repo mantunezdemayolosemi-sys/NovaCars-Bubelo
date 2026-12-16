@@ -1,0 +1,245 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+const base = pathToFileURL(resolve("Bubelo.html")).href;
+const b = await chromium.launch({
+  channel: process.env.CHROMIUM_CHANNEL || "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
+const errors = [];
+try {
+  const p = await b.newPage({
+    reducedMotion: "reduce",
+    viewport: { width: 1440, height: 960 },
+  });
+  p.setDefaultTimeout(12000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 190));
+  });
+  p.on("request", (r) => {
+    if (r.url().startsWith("http")) errors.push("Solicitud externa inesperada");
+  });
+  const at = async (s) => {
+    await p.evaluate((s) => {
+      location.hash = "#/" + s;
+    }, s);
+    await p.waitForFunction((s) => location.hash === "#/" + s, s);
+    await p.waitForTimeout(120);
+  };
+  const btn = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  const link = (name) =>
+    p.getByRole("link", { name, exact: true }).first().click();
+  const field = (key, value) =>
+    p
+      .locator('[name="' + key + '"]')
+      .first()
+      .fill(value);
+  const visible = (name) =>
+    p.getByText(name, { exact: false }).first().waitFor({ state: "visible" });
+  const idle = async () => {
+    await p.waitForSelector("[aria-busy=false]");
+    assert.equal(
+      await p.locator("[role=alert]").count(),
+      0,
+      await p
+        .locator("[role=alert]")
+        .allTextContents()
+        .then((x) => x.join()),
+    );
+  };
+  try {
+    await p.goto(base);
+    await p.waitForSelector(".stage.loaded", { timeout: 20000 });
+    await btn("Iniciar giro");
+    await p.waitForFunction(
+      () => document.querySelector("#deg").textContent !== "000°",
+    );
+    await btn("Pausar giro");
+    await link("Servicios");
+    await p.locator(".catalog .gold").first().click();
+    await field("name", "Cliente Prueba");
+    await field("phone", "000000099");
+    await field("brand", "BMW");
+    await field("model", "320i");
+    await field("plate", "DEMO98");
+    await field("reason", "Mantenimiento con recojo");
+    await p.locator("[name=pickup]").check();
+    await btn("Registrar solicitud y continuar por WhatsApp");
+    await visible("Solicitud registrada");
+    await btn("Continuar por WhatsApp");
+    await p.keyboard.press("Escape");
+    await link("Acceso al panel");
+    await link("Solicitudes");
+    await p.locator(".record").filter({ hasText: "Cliente Prueba" }).click();
+    await field("summary", "Confirmado");
+    await p.locator("[name=confirm]").check();
+    await btn("Guardar seguimiento");
+    await idle();
+    await btn("Vincular y preparar cotización");
+    await visible("Plantilla de cotización");
+    await p.locator('path[aria-label="Capó"]').first().press("Enter");
+    await btn("Emitir cotización");
+    await p.locator(".print").waitFor();
+    await p.emulateMedia({ media: "print" });
+    await p.evaluate(() => document.fonts.ready);
+    const print = await p.pdf({ preferCSSPageSize: true });
+    await p.emulateMedia({ media: "screen" });
+    assert.ok(print.length > 10000);
+    assert.equal(
+      print.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length,
+      1,
+    );
+    await link("Vista del cliente");
+    await btn("Aprobar todo");
+    await idle();
+    await btn("Volver");
+    await btn("Crear orden");
+    await field("place", "Domicilio de muestra");
+    await btn("Guardar cita");
+    await field("km", "81000");
+    await field("condition", "Sin daños");
+    await field("keys", "Una llave");
+    await field("ref", "Confirmación simulada");
+    await p.locator("[name=none]").check();
+    await p.locator("input[type=file]").setInputFiles("src/assets/top.png");
+    await p.locator(".thumb").first().waitFor();
+    await btn("Confirmar recepción");
+    await visible("Evaluación técnica");
+    await p.locator("textarea").first().fill("Marcha estable");
+    for (const select of await p.locator(".testrow select").all())
+      await select.selectOption("Sin observaciones");
+    await p.getByLabel("Fuente o motivo").fill("Registro del cliente");
+    await btn("Cerrar y recotizar");
+    await link("Crear revisión");
+    for (const [i, name, price] of [
+      [1, "Filtro", "50"],
+      [2, "Ajuste", "100"],
+    ]) {
+      await btn("Agregar ítem");
+      await p.locator(".itemline").nth(i).getByLabel("Descripción").fill(name);
+      await p.locator(".itemline").nth(i).getByLabel("Precio").fill(price);
+    }
+    await p.locator("[name=validated]").check();
+    await btn("Emitir cotización");
+    await link("Vista del cliente");
+    await p.locator("[name=check0]").check();
+    await p.locator("[name=check1]").check();
+    await btn("Enviar selección");
+    await idle();
+    await btn("Volver");
+    await link("Duplicar y editar");
+    await p.locator(".itemline").first().waitFor();
+    assert.equal(await p.locator(".itemline").count(), 2);
+    await p.locator("[name=validated]").check();
+    await btn("Emitir cotización");
+    await fieldByLabel("Referencia de respaldo", "Confirmado por WhatsApp");
+    async function fieldByLabel(label, text) {
+      await p.getByLabel(label).first().fill(text);
+    }
+    await btn("Aprobar todo");
+    await idle();
+    await link("Ver orden");
+    await p.locator(".tabs").getByText("Checklist").click();
+    await p.locator(".workrow").first().waitFor();
+    for (const box of await p.locator(".workrow input[type=checkbox]").all())
+      await box.check();
+    await btn("Guardar avance");
+    await idle();
+    await p.reload();
+    await btn("Pasar a control de calidad");
+    await btn("Lista para entregar");
+    await p.locator(".tabs").getByText("Cobros y costos").click();
+    await p
+      .locator("form")
+      .filter({ hasText: "Guardar costo" })
+      .getByLabel("Importe")
+      .fill("600");
+    await btn("Guardar costo");
+    await idle();
+    await p.locator("input[name=complete]").click();
+    await idle();
+    await p.locator("input[name=complete]:checked").waitFor();
+    await btn("Registrar cobro");
+    await visible("Pago completo");
+    await p.locator(".tabs").getByText("Entrega").click();
+    await p.locator("[name=keys]").check();
+    await p.locator("[name=objects]").check();
+    await field("feedback", "Conforme");
+    await btn("Confirmar entrega");
+    await idle();
+    await link("Reportes");
+    await visible("Margen directo");
+    await p
+      .locator(".record")
+      .filter({ hasText: "OS-0011" })
+      .filter({ hasText: "400.00" })
+      .first()
+      .waitFor();
+    console.log(
+      "Recorrido completo · solicitud, croquis, recepción, foto, selección, revisión, checklist, costo, cobro, entrega y margen.",
+    );
+    for (const width of [360, 390, 768, 1440]) {
+      await p.setViewportSize({ width, height: 900 });
+      for (const route of [
+        "inicio",
+        "servicios",
+        "como-trabajamos",
+        "evaluacion",
+        "panel",
+        "panel/solicitudes",
+        "panel/pendientes",
+        "panel/clientes",
+        "panel/vehiculos",
+        "panel/ordenes",
+        "panel/checklist",
+        "panel/cotizaciones/nueva",
+        "panel/ordenes/OS-0006/trabajo",
+        "panel/ordenes/OS-0003/evaluacion",
+        "panel/cobros",
+        "panel/reportes",
+        "panel/recordatorios",
+        "panel/configuracion",
+      ]) {
+        await at(route);
+        assert.ok(await p.locator("h1").count(), route);
+        assert.equal(
+          await p.evaluate(() => document.body.scrollWidth),
+          width,
+          route,
+        );
+      }
+    }
+    await at("panel/checklist?tipo=evaluacion");
+    await visible("Evaluar · OS-0003");
+    await at("panel/ordenes");
+    await p.getByRole("searchbox").fill("OS-0006");
+    await p.locator(".orderline").first().waitFor();
+    assert.equal(await p.locator(".orderline").count(), 1);
+    await at("panel/acceso");
+    await p.getByRole("button", { name: /Técnico/ }).click();
+    await at("panel/cobros");
+    await visible("Tu perfil no tiene acceso");
+    await at("panel/configuracion");
+    await visible("Tu perfil no tiene acceso");
+    assert.deepEqual(errors, []);
+    console.log(
+      "Rutas y anchos verificados. Permisos del técnico verificados.",
+    );
+  } catch (e) {
+    console.log(
+      "En",
+      p.url(),
+      errors,
+      await p
+        .locator("body")
+        .innerText()
+        .then((t) => t.slice(-780)),
+    );
+    throw e;
+  }
+} finally {
+  await b.close();
+}

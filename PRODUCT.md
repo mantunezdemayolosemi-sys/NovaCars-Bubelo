@@ -29,7 +29,7 @@ Queda por confirmar la cobertura de garantía, el precio del diagnóstico indepe
 
 ## Brand Commitments
 
-Importaciones Bubelo S.A.C. Nombre, logotipo y colores editables. Experiencia premium, minimalista, con fotografías realistas, tipografía elegante e interacciones sutiles. Se priorizan encabezados Barlow Semi Condensed, texto público Switzer y panel IBM Plex Sans con referencias IBM Plex Mono. Portada y panel deben aprobarse antes de implementar su interfaz definitiva.
+Importaciones Bubelo S.A.C. Nombre, logotipo y colores editables. Experiencia premium, minimalista, con fotografías realistas, tipografía elegante e interacciones sutiles. La nueva demo propone encabezados Saira, texto público Switzer y panel IBM Plex Sans con referencias IBM Plex Mono. Portada y panel deben aprobarse antes de implementar su interfaz definitiva.
 
 ## Evidence on Hand
 

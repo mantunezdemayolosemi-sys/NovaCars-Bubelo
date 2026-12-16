@@ -3,8 +3,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import decoder from "three/addons/libs/draco/gltf/draco_decoder.wasm?url";
 import wrapper from "three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url";
-import model from "./assets/ferrari.glb?url";
-import contact from "./assets/ferrari_ao.png";
+import model from "../../../src/assets/ferrari.glb?url";
+import contact from "../../../src/assets/ferrari_ao.png";
 function lighting(renderer) {
   const room = new T.Scene();
   room.background = new T.Color(0x21262a);

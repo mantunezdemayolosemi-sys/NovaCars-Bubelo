@@ -183,7 +183,7 @@ export function draft(c: Case): Draft {
     scope:
       q?.scope ||
       c.service.name +
-        " sujeto a diagnóstico. Recojo y entrega sin cargo adicional.",
+        ". El alcance se confirma tras la evaluación. Recojo y entrega sin cargo adicional.",
     notes: q && !q.initial ? q.notes : r?.condition || q?.notes || "",
     zones: q && !q.initial ? q.zones : r?.zones || q?.zones || [],
     expires: today(15),

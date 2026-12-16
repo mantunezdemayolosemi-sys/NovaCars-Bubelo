@@ -221,6 +221,7 @@ export function seed() {
       });
     }
   });
+  sampleCase(tx, 11);
   sampleCase(tx, 10);
   emitirCotizacion(tx, db.cases[0].id, draft(db.cases[0]));
   register(
