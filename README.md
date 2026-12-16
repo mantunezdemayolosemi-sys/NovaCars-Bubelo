@@ -2,11 +2,13 @@
 
 Prototipo local de atención automotriz. Esta primera entrega contiene **la propuesta gráfica, el modelo de datos y las reglas de negocio**. La interfaz está pendiente de aprobación. La compilación actual genera una biblioteca de TypeScript para el navegador.
 
-## Propuesta visual
+## Propuesta interactiva
 
-[Portada](docs/propuestas/portada.jpg) · [Panel administrativo](docs/propuestas/dashboard.jpg) · [Vistas móviles](docs/propuestas/movil.jpg)
+Tras instalar las dependencias, ejecuta `npm run propuesta` y abre `docs/propuestas/v2/Bubelo.html` en Chrome. La primera compilación obtiene Switzer con curl desde Fontshare. El resultado incluye el vehículo 3D, los recursos locales y una muestra navegable del panel. Prueba la maqueta con `npm run test:propuesta`.
 
-Las imágenes son composiciones ilustrativas generadas para esta propuesta. El monograma es provisional. Los importes y clientes de las pantallas son ejemplos de diseño independientes de los registros de prueba. La [guía de diseño propuesta](docs/diseno.md) recoge los ajustes para la implementación.
+[Portada](docs/propuestas/v2/home1440.jpg) · [Panel](docs/propuestas/v2/dashboard1440.jpg) · [Portada móvil](docs/propuestas/v2/home390.jpg) · [Panel móvil](docs/propuestas/v2/dashboard390.jpg) · [Diseño y créditos](docs/diseno.md)
+
+La interfaz definitiva sigue pendiente de aprobación. La propuesta muestra las cifras ficticias calculadas por los servicios de la demo y permite consultarlas sin modificar datos.
 
 ## Ejecutar las pruebas
 
@@ -36,7 +38,7 @@ No se necesitan credenciales. El navegador de prueba usa un contexto temporal y 
 - `docs` contiene las propuestas de diseño y los [criterios de revisión](docs/verificacion.md).
 - `.github/workflows` ejecuta pruebas y compilación en GitHub Actions.
 
-React, Lucide y las fuentes locales están reservados para la interfaz. La lógica de negocio funciona sin React.
+La propuesta visual se mantiene separada de la futura interfaz en React. La lógica de negocio funciona sin React.
 
 ## Uso y restricciones
 

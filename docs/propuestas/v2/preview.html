@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bubelo · Propuesta interactiva</title>
+    <!--styles-->
+  </head>
+  <body>
+    <template id="identity">
+      <a
+        href="#inicio"
+        class="identity"
+        aria-label="Importaciones Bubelo S.A.C. · Inicio"
+      >
+        <svg viewBox="0 0 51 44" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M12 2H43L50 10L46 18L39 22L43 27L40 36L31 42H0L8 18H34L39 14L40 10H9ZM14 34H28L33 31L34 26H17Z"
+          />
+        </svg>
+        <span>BUBELO<small>IMPORTACIONES S.A.C.</small></span>
+      </a>
+    </template>
+    <main id="home">
+      <header>
+        <div class="wrap top">
+          <div class="brand"></div>
+          <nav>
+            <a href="#inicio" aria-current="page">Inicio</a
+            ><a href="#servicios">Servicios</a
+            ><a href="#proceso">Cómo trabajamos</a>
+          </nav>
+          <a href="#panel" class="access"
+            ><i data-lucide="user-round"></i> Acceso al panel</a
+          >
+          <button
+            class="burger"
+            aria-label="Menú de navegación"
+            aria-expanded="false"
+          >
+            <i data-lucide="menu"></i>
+          </button>
+        </div>
+      </header>
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <h1>
+            Evaluación y<br />
+            reparación de<br />
+            vehículos<br class="mobile" />
+            de<br />
+            alta gama<span>.</span>
+          </h1>
+          <p class="intro">
+            Coordinamos el recojo, documentamos el diagnóstico y revisamos
+            contigo cada trabajo antes de empezar.
+          </p>
+          <div class="stage">
+            <div class="platform">
+              <canvas
+                tabindex="0"
+                aria-label="Vehículo 3D. Usa las flechas izquierda y derecha para girar."
+              ></canvas>
+            </div>
+            <div class="turn">
+              <div class="spin"><i data-lucide="rotate-3d"></i> Vista 360°</div>
+              <div class="controls">
+                <button id="prev" aria-label="Girar a la izquierda">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <button id="motion" aria-label="Pausar giro">
+                  <i data-lucide="pause"></i><i data-lucide="play"></i>
+                </button>
+                <button id="next" aria-label="Girar a la derecha">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+              </div>
+              <output id="deg">000°</output>
+            </div>
+          </div>
+          <div class="actions">
+            <div>
+              <button class="primary" data-dialog="quote">
+                Solicitar cotización
+                <i data-lucide="arrow-up-right"></i></button
+              ><small
+                >Déjanos los datos del vehículo para preparar tu
+                presupuesto.</small
+              >
+            </div>
+            <div>
+              <button class="secondary" data-dialog="whatsapp">
+                <i data-lucide="message-circle"></i> Hablar con un asesor</button
+              ><small>Cuéntanos por WhatsApp qué le pasa a tu auto.</small>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="wrap services" id="servicios">
+        <div>
+          <h2>Nuestros servicios<span>.</span></h2>
+          <details open>
+            <summary>
+              Diagnóstico y reparación<i data-lucide="plus"></i>
+            </summary>
+            <p>
+              Investigamos ruidos, alertas y cambios en la marcha. Te explicamos
+              los hallazgos antes de cotizar la reparación.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Mantenimiento preventivo<i data-lucide="plus"></i>
+            </summary>
+            <p>
+              Revisamos fluidos, filtros y desgaste según el kilometraje y las
+              indicaciones del fabricante.
+            </p>
+          </details>
+        </div>
+        <figure>
+          <img alt="Inspección del motor con un equipo de diagnóstico" />
+          <figcaption>Imagen ilustrativa</figcaption>
+        </figure>
+      </section>
+      <section class="wrap process" id="proceso">
+        <h2>Cómo trabajamos<span>.</span></h2>
+        <ol>
+          <li>Coordinamos el recojo tras la aprobación inicial.</li>
+          <li>Evaluamos el vehículo en ruta y en el taller.</li>
+          <li>Revisas el diagnóstico y eliges qué trabajos autorizar.</li>
+          <li>Comprobamos los resultados antes de la entrega.</li>
+        </ol>
+      </section>
+      <footer>
+        <div class="wrap">
+          <div class="brand"></div>
+          <p>
+            Propuesta visual · Datos de demostración<br />Modelo 3D
+            <a
+              href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6"
+              >Ferrari 458 Italia de vicent091036</a
+            >
+            ·
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+            · Materiales e iluminación adaptados.
+          </p>
+        </div>
+      </footer>
+    </main>
+    <main id="board" hidden>
+      <aside>
+        <div class="brand"></div>
+        <button
+          class="burger"
+          aria-label="Menú del panel"
+          aria-expanded="false"
+        >
+          <i data-lucide="menu"></i>
+        </button>
+        <nav id="links"></nav>
+        <a href="#inicio" class="back"
+          ><i data-lucide="arrow-left"></i> Volver al inicio</a
+        >
+      </aside>
+      <div class="desk">
+        <div class="account">
+          <span>Modo demostración</span>
+          <div>
+            <i data-lucide="user-round"></i> Andrea
+            <span>· Administración</span>
+          </div>
+        </div>
+        <div class="line heading">
+          <h1>Resumen</h1>
+          <span><i data-lucide="calendar-days"></i> Últimos 30 días</span>
+        </div>
+        <div id="stats"></div>
+        <div class="split">
+          <section>
+            <h2>Estado de las órdenes</h2>
+            <div id="chart"></div>
+          </section>
+          <section class="urgent">
+            <h2>Atención prioritaria</h2>
+            <div id="warnings"></div>
+          </section>
+        </div>
+        <section class="recent">
+          <div class="line">
+            <h2>Órdenes recientes</h2>
+            <button id="all">
+              Ver todas <i data-lucide="arrow-up-right"></i>
+            </button>
+          </div>
+          <div id="rows"></div>
+        </section>
+      </div>
+    </main>
+    <dialog>
+      <form method="dialog">
+        <div class="line">
+          <h2></h2>
+          <button aria-label="Cerrar"><i data-lucide="x"></i></button>
+        </div>
+        <article></article>
+      </form>
+    </dialog>
+    <!--app-->
+  </body>
+</html>

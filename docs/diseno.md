@@ -1,27 +1,26 @@
-# Propuesta visual de Bubelo
+# Propuesta interactiva de Bubelo
 
-**Pendiente de aprobación.** Las tres composiciones muestran una dirección de diseño. Los textos y cifras finales se alimentarán de la configuración y de los registros de prueba.
+Versión 2, pendiente de aprobación. Esta maqueta conserva la lógica de la aplicación en su módulo original. Usa una copia de los ejemplos en memoria para explorar el panel y los saldos. No persiste operaciones, procesa pagos ni envía solicitudes.
 
-## Portada
+## Abrir la propuesta
 
-[Ver propuesta de escritorio](propuestas/portada.jpg)
+Ejecuta `npm ci` y `npm run propuesta` en la raíz del repositorio. Abre el archivo generado `docs/propuestas/v2/Bubelo.html` en Chrome. Para la primera compilación se necesita conexión y curl para obtener Switzer de Fontshare. El HTML generado incluye los recursos para verlo sin servidor ni conexión. Los archivos generados y el binario de Switzer son locales.
 
-La fotografía realista del vehículo deja espacio al mensaje. La cotización y el contacto directo por WhatsApp comparten el primer plano. El catálogo continúa sobre fondo marfil. Se identificará la imagen como ilustrativa. No se publicarán dirección, reseñas ni horarios sin confirmación.
+[Portada de escritorio](propuestas/v2/home1440.jpg) · [Portada móvil](propuestas/v2/home390.jpg) · [Panel de escritorio](propuestas/v2/dashboard1440.jpg) · [Panel móvil](propuestas/v2/dashboard390.jpg)
 
-## Administración
+- Arrastra el vehículo para cambiar el punto de vista o usa los controles de giro. Con el foco en el automóvil, las flechas izquierda y derecha cambian el ángulo.
+- La vuelta dura 52 segundos. El giro automático se detiene al salir de pantalla, ocultar la pestaña o activar la preferencia de movimiento reducido. Una imagen del mismo modelo cubre la carga o ausencia de WebGL.
+- Abre **Acceso al panel** desde la cabecera o el menú móvil. Los indicadores, alertas y órdenes muestran detalles de prueba. El monograma vuelve a la portada.
+- Ejecuta `npm run test:propuesta` para comprobar el HTML con Chrome, la navegación, las fuentes, los controles y el ancho de pantalla a 360, 390, 768 y 1440 px.
 
-[Ver propuesta de escritorio](propuestas/dashboard.jpg)
+## Identidad
 
-El resumen separa los cobros efectivos de los saldos. Los compromisos vencidos se muestran con su orden y saldo actualizado. Al abrir una alerta se verá el motivo, la fecha de compromiso y quién la autorizó. Los indicadores solo incluirán importes finales autorizados. La curva mostrará cobros por intervalo con fechas e importes coherentes.
+La marca provisional usa una B geométrica. La paleta combina grafito y blanco con acentos champán. Los títulos usan Barlow Semi Condensed. Switzer se utiliza en la navegación pública, textos y acciones. El panel usa IBM Plex Sans y reserva IBM Plex Mono para placas, códigos y referencias. El nombre, logotipo y colores siguen siendo configurables en el modelo de datos. Los controles de edición se integrarán en la interfaz definitiva tras su aprobación.
 
-## Celulares
+## Recursos y créditos
 
-[Ver ambas propuestas móviles](propuestas/movil.jpg)
+- [Ferrari 458 Italia de vicent091036](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modelo GLB y mapa de oclusión del [ejemplo de Three.js](https://threejs.org/examples/webgl_materials_car.html). Materiales, encuadre e iluminación adaptados. La vista estática procede de la misma escena.
+- [Switzer de Indian Type Foundry](https://www.fontshare.com/fonts/switzer). El script obtiene la fuente directamente de Fontshare al compilar. Barlow Semi Condensed e IBM Plex se incluyen mediante Fontsource.
+- Three.js, Draco y Lucide se empaquetan junto con sus avisos de licencia en el HTML. La imagen de diagnóstico es ilustrativa y fue generada con IA.
 
-Menú compacto, acciones apiladas y alertas antes del gráfico. Las órdenes se presentarán en filas adaptables para evitar columnas diminutas. Se comprobarán 360, 768 y 1440 px y la navegación con teclado.
-
-## Identidad editable
-
-Se propone unificar el monograma de la portada en todas las vistas. El nombre inicial es Importaciones Bubelo S.A.C. La paleta inicial usa grafito (#171718), marfil (#FAF7F2) y champán (#E4C397). Los títulos tendrán tipografía serif y se usará una sans legible para etiquetas, importes y controles. Los estados llevarán texto además del color. Se proponen transiciones breves de foco, menú y selección, con respeto por la preferencia de movimiento reducido.
-
-Los cambios de identidad aplicarán a futuras emisiones. Las cotizaciones ya emitidas conservan la identidad de su versión.
+La propuesta anterior de portada y panel se conserva para comparar las dos direcciones.
