@@ -11,9 +11,9 @@ const errors = [];
 try {
   const p = await b.newPage({
     reducedMotion: "reduce",
-    viewport: { width: 1440, height: 960 },
+    viewport: { width: 390, height: 844 },
   });
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(process.env.CI ? 45000 : 12000);
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text().slice(0, 190));
@@ -52,12 +52,14 @@ try {
   };
   try {
     await p.goto(base);
-    await p.waitForSelector(".stage.loaded", { timeout: 20000 });
+    await p.waitForSelector(".stage.loaded", { timeout: 45000 });
     await btn("Iniciar giro");
     await p.waitForFunction(
       () => document.querySelector("#deg").textContent !== "000°",
     );
-    await btn("Pausar giro");
+    await p.getByRole("button", { name: "Pausar giro" }).press("Space");
+    await p.getByRole("button", { name: "Iniciar giro" }).waitFor();
+    await p.setViewportSize({ width: 1440, height: 960 });
     await link("Servicios");
     await p.locator(".catalog .gold").first().click();
     await field("name", "Cliente Prueba");

@@ -32,6 +32,7 @@ import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
+import "./assets/switzer";
 import "./assets/app.css";
 function App() {
   const { role, path, select, by } = useApp(),

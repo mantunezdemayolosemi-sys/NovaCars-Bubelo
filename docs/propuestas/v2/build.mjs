@@ -1,20 +1,9 @@
 import { build } from "vite";
-import { readFile, writeFile, access } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import "../../../scripts/font.mjs";
 const root = fileURLToPath(new URL(".", import.meta.url));
 process.chdir(root);
-try {
-  await access("assets/switzer.woff2");
-} catch {
-  const get = (url) => execFileSync("curl", ["-fsSL", "--retry", "2", url]);
-  const css = get(
-    "https://api.fontshare.com/v2/css?f%5B%5D=switzer@1&display=swap",
-  ).toString();
-  const src = css.match(/\/\/cdn\.fontshare\.com\/[A-Z0-9/]+\.woff2/i)?.[0];
-  if (!src) throw Error("No se pudo resolver Switzer en Fontshare.");
-  await writeFile("assets/switzer.woff2", get("https:" + src));
-}
 const { output } = await build({
   configFile: false,
   root,
