@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import portrait from "../../assets/taller.webp";
 import head from "../../assets/rostro.glb?url";
 
 // Profiles in metres, around each joint's local Y axis. The seam offsets keep
@@ -9,16 +10,17 @@ import head from "../../assets/rostro.glb?url";
 function profile(rows, fold = 0) {
   const vertices = [],
     indices = [],
-    n = 28;
+    n = 36;
   rows.forEach(([y, x, z = x, offset = 0], i) => {
     for (let j = 0; j < n; j++) {
       const a = (j * 2 * Math.PI) / n;
       const dr =
         1 +
         fold *
-          (0.42 * Math.sin(7 * a + i * 0.4) +
-            0.62 * Math.sin(i * 2.5 + 2 * a) +
-            0.24 * Math.cos(11 * a - i));
+          (0.38 * Math.sin(7 * a + i * 0.33) +
+            0.48 * Math.sin(i * 2.65 + 2 * a + Math.sin(3 * a)) +
+            0.28 * Math.cos(11 * a - i) +
+            0.27 * Math.sin(i * 1.63 + 4 * a));
       vertices.push(
         offset + x * Math.cos(a) * dr,
         y + fold * 0.14 * Math.sin(a * 2 + i * 0.84),
@@ -37,17 +39,20 @@ function profile(rows, fold = 0) {
 }
 
 export async function uniform() {
-  const face = await new GLTFLoader().loadAsync(head);
+  const [face, texture] = await Promise.all([
+    new GLTFLoader().loadAsync(head),
+    new T.TextureLoader().loadAsync(portrait).catch(() => null),
+  ]);
   const root = new T.Group();
-  const textile = 0x292c32,
-    pants = 0x22252a,
+  const textile = 0x23262b,
+    pants = 0x1e2025,
     leather = 0x17191d,
     sole = 0x101114,
-    skin = 0xa76f50,
-    gold = 0xd8ac6d;
+    skin = 0x935a3b;
   const fabric = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.79,
+    roughness: 0.94,
+    envMapIntensity: 0.69,
   });
   const steel = new T.MeshStandardMaterial({
     color: 0xbcc2cf,
@@ -64,7 +69,30 @@ export async function uniform() {
       geom.rotateZ(roll).translate(x, y, z);
       const c = new T.Color(col),
         colors = new Float32Array(geom.attributes.position.count * 3);
-      for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i),
+          y = pos.getY(i),
+          z = pos.getZ(i);
+        // Shade the underside of the sleeve, folds, seams and glove cuffs.
+        let shade = 1;
+        if (col === skin)
+          shade =
+            0.95 +
+            0.075 * Math.sin(79 * x + 61 * y) * Math.cos(103 * z) -
+            0.29 * Math.exp(-((y - 0.22) ** 2) / 0.0003);
+        if (col === textile || col === pants) {
+          const bias = 14 * x + 87 * y + 19 * z;
+          shade =
+            0.92 +
+            0.16 * Math.sin(bias + Math.sin(53 * x + 23 * z)) +
+            0.09 * Math.cos(144 * y - 30 * x);
+          shade *= 1 - 0.33 * Math.exp(-((Math.abs(z) - 0.16) ** 2) / 0.0005);
+        }
+        colors[i * 3] = c.r * shade;
+        colors[i * 3 + 1] = c.g * shade;
+        colors[i * 3 + 2] = c.b * shade;
+      }
       geom.setAttribute("color", new T.BufferAttribute(colors, 3));
       shapes.push(geom);
     };
@@ -119,7 +147,7 @@ export async function uniform() {
     );
     oval(skin, -0.015, 0.609, 0, 0.069, 0.111, 0.072);
     block(0x16171a, -0.134, 0.418, 0, 0.012, 0.168, 0.013);
-    block(gold, -0.135, 0.449, 0.095, 0.011, 0.011, 0.07);
+
     for (const s of [-1, 1])
       block(0x363940, -0.126, 0.409, s * 0.086, 0.014, 0.069, 0.086);
   });
@@ -135,38 +163,74 @@ export async function uniform() {
     );
     block(0x4b4d52, -0.144, 0.045, 0, 0.014, 0.034, 0.061);
   });
-  const skull = part(({ group, oval, block, cloth }) => {
+  const skull = part(({ group, oval, add }) => {
     const mesh = face.scene.children[0];
-    mesh.geometry.computeVertexNormals();
+    const geo = mesh.geometry;
+    geo.computeVertexNormals();
+    if (texture) {
+      // Bilateral UVs anchored at the ear, brow and chin of the workshop portrait.
+      // The nose, ears and jaw keep their full 3D profile throughout the turn.
+      texture.colorSpace = T.SRGBColorSpace;
+      const positions = geo.getAttribute("position"),
+        uv = [];
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i),
+          y = positions.getY(i) - 0.09;
+        const u = 773 + 1180 * x - 650 * y;
+        const v = 297 - 615 * x - 1300 * y;
+        uv.push(u / 1536, 1 - v / 1024);
+      }
+      geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    }
     mesh.material = new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.8,
+      map: texture,
+      vertexColors: !texture,
+      roughness: 0.93,
+      envMapIntensity: 0.89,
+      color: texture ? new T.Color(1.26, 1.21, 1.17) : 0xffffff,
     });
     group.add(mesh);
     for (const s of [-1, 1]) {
-      oval(0x312118, -0.09, 0.096, s * 0.033, 0.012, 0.01, 0.019);
-      oval(0x211913, -0.102, 0.108, s * 0.034, 0.005, 0.005, 0.022);
-      oval(0x181514, 0.037, 0.108, s * 0.053, 0.034, 0.045, 0.019);
+      oval(0x261611, -0.092, 0.096, s * 0.033, 0.011, 0.006, 0.016);
+      oval(0x181515, -0.098, 0.109, s * 0.035, 0.006, 0.004, 0.022);
     }
-    // Short hair and a low work cap.
-    oval(0x211c1a, 0.049, 0.107, 0, 0.061, 0.086, 0.078);
-    cloth(
-      0x1b1e24,
-      [
-        [0.117, 0.113, 0.082],
-        [0.131, 0.116, 0.087],
-        [0.164, 0.111, 0.084],
-        [0.19, 0.095, 0.07],
-        [0.208, 0.067, 0.054],
-        [0.22, 0.01, 0.012],
-      ],
-      0.015,
+    // Build a swept hairline with shorter sides and a textured crown.
+    const hair = new T.SphereGeometry(
+      1,
+      64,
+      32,
+      0,
+      Math.PI * 2,
+      0,
+      Math.PI / 2,
     );
-    oval(0x121419, -0.111, 0.123, 0, 0.066, 0.006, 0.08, 0.09);
-    block(gold, -0.112, 0.147, 0, 0.005, 0.008, 0.034);
+    const pos = hair.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        z = pos.getZ(i);
+      const a = Math.atan2(z, x);
+      const line = 0.111 - 0.054 * Math.cos(a) - 0.014 * Math.cos(2 * a);
+      const curve =
+        (Math.acos((line - 0.111) / 0.113) * Math.acos(y)) / (Math.PI / 2);
+      const tuft =
+        0.004 * Math.sin(27 * a + curve * 5) * Math.sin(11 * curve) +
+        0.002 * Math.cos(37 * a - 7 * curve);
+      const r = Math.sin(curve) * (1 + tuft * 9);
+      pos.setXYZ(
+        i,
+        0.111 * r * Math.cos(a) - 0.012 * y,
+        0.111 + (0.12 + tuft) * Math.cos(curve),
+        0.083 * r * Math.sin(a),
+      );
+    }
+    hair.computeVertexNormals();
+    add(hair, 0x141316);
+    oval(0x141316, -0.072, 0.184, 0, 0.046, 0.032, 0.065, -0.22);
+    oval(0x151416, 0.064, 0.083, 0, 0.037, 0.054, 0.061);
   });
   const limbs = [-1, 1].map((side) => {
-    const thigh = part(({ cloth, oval, block }) => {
+    const thigh = part(({ cloth, oval }) => {
       cloth(
         pants,
         [
@@ -187,8 +251,6 @@ export async function uniform() {
         0.052,
       );
       oval(pants, 0, 0.43, 0, 0.082, 0.081, 0.079);
-      block(0x272a30, 0, 0.215, side * 0.086, 0.128, 0.136, 0.022, 0.011);
-      block(0x1b1d20, 0, 0.17, side * 0.103, 0.134, 0.029, 0.009);
     });
     const calf = part(({ cloth }) => {
       cloth(
@@ -231,12 +293,15 @@ export async function uniform() {
           0.07,
         );
     });
-    const sleeve = part(({ oval, cloth, block }) => {
-      oval(textile, 0, 0, 0, 0.082, 0.085, 0.08);
+    const sleeve = part(({ oval, cloth }) => {
       cloth(
         textile,
         [
-          [0, 0.082],
+          [-0.081, 0.006],
+          [-0.071, 0.048],
+          [-0.047, 0.074],
+          [-0.018, 0.083],
+          [0, 0.084],
           [0.044, 0.083],
           [0.078, 0.075],
           [0.098, 0.079],
@@ -269,8 +334,6 @@ export async function uniform() {
         0.012,
       );
       oval(skin, 0, 0.31, 0, 0.043, 0.046, 0.042);
-      block(0x16171a, 0, 0.103, side * 0.075, 0.079, 0.062, 0.011);
-      block(gold, 0, 0.103, side * 0.082, 0.049, 0.008, 0.003);
     });
     const arm = part(({ cloth }) => {
       cloth(

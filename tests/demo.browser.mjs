@@ -72,6 +72,11 @@ try {
     await p.getByRole("button", { name: "Pausar giro" }).press("Space");
     await p.getByRole("button", { name: "Iniciar giro" }).waitFor();
     await p.setViewportSize({ width: 1440, height: 960 });
+    await link("Sobre nosotros");
+    await p
+      .getByRole("heading", { name: "Sobre nosotros", level: 1 })
+      .waitFor();
+    await p.locator(".workshop img").evaluate((img) => img.decode());
     await link("Servicios");
     await p.locator(".catalog .gold").first().click();
     await field("name", "Cliente Prueba");
@@ -223,6 +228,7 @@ try {
         "inicio",
         "servicios",
         "como-trabajamos",
+        "sobre-nosotros",
         "evaluacion",
         "panel",
         "panel/solicitudes",

@@ -2,6 +2,18 @@ import * as T from "three";
 import { uniform } from "./uniform";
 
 export const exitTime = 8.05;
+export const turnSpeed = (2 * Math.PI) / 52;
+// Integrate a quadratic speed ramp. Wheel, tool and feet all share this orbit.
+export function orbit(t) {
+  const intro = Math.min(t, exitTime);
+  const startSpeed = 0.068;
+  return (
+    2.92 -
+    intro *
+      (startSpeed + ((turnSpeed - startSpeed) * (intro / exitTime) ** 2) / 3) -
+    (t - intro) * turnSpeed
+  );
+}
 const V = (...a) => new T.Vector3(...a);
 const { sin, cos, PI } = Math,
   up = V(0, 1, 0);
@@ -21,7 +33,9 @@ function joint(a, b, pole, upper, lower) {
     d = axis.length();
   axis.normalize();
   const along = (d * d + upper * upper - lower * lower) / (2 * d);
-  const lift = Math.sqrt(Math.max(0, upper * upper - along * along));
+  // Round off the last centimetre of extension to avoid snapping the joint straight.
+  const spare = upper * upper - along * along;
+  const lift = Math.sqrt((spare + Math.hypot(spare, 0.005)) / 2);
   pole.addScaledVector(axis, -axis.dot(pole)).normalize();
   return a.clone().addScaledVector(axis, along).addScaledVector(pole, lift);
 }
@@ -51,18 +65,18 @@ function shadow(root, x, z) {
   root.add(mesh);
   return mesh;
 }
-// Each stride moves only the free foot. Start, end, landing X/Z and yaw.
+// Alternate support and swing with a brief double support between strides.
+// Each landing specifies time off/on the floor, ankle x/z, and heading.
 const steps = [
   [
-    [5.47, 6.12, 1.02, -0.31, -1.91],
-    [6.58, 7.29, 1.99, -0.74, -2.75],
-    [7.59, 8.31, 3.21, -1.23, -2.75],
+    [5.36, 5.92, 0.823, -0.287, -1.91],
+    [6.54, 7.02, 1.59, -0.363, -3.04],
+    [7.58, 8.06, 2.7, -0.462, -3.04],
   ],
   [
-    [4.43, 5.22, 0.73, 0.133, -0.67],
-    [6.0, 6.72, 1.31, -0.78, -2.68],
-    [7.13, 7.84, 2.58, -1.21, -2.75],
-    [8.12, 8.84, 3.8, -1.7, -2.75],
+    [4.36, 5.12, 0.738, 0.101, -0.83],
+    [5.99, 6.47, 1.09, -0.536, -2.81],
+    [7.06, 7.54, 2.124, -0.626, -3.04],
   ],
 ];
 function plant(t, i) {
@@ -72,18 +86,32 @@ function plant(t, i) {
     roll = i ? 1.15 : 0,
     air = 0;
   for (const [a, b, u, v, heading] of steps[i]) {
+    const first = a < 5;
+    if (!first) {
+      // Lift the heel about the planted toe before pushing away.
+      roll += (a < 6 ? 0.17 : 0.31) * ease(t, a - 0.15, a);
+    }
     if (t <= a) break;
-    const f = ease(t, a, b);
-    x = mix(x, u, f);
-    z = mix(z, v, f);
-    yaw = mix(yaw, heading, f);
-    air = sin(PI * f) * 0.098;
-    roll = mix(roll, 0, f) + 0.36 * sin(2 * PI * f) * sin(PI * f);
+    const phase = T.MathUtils.clamp((t - a) / (b - a), 0, 1);
+    const f = ease(phase, 0, 1);
+    const arc = sin(PI * f);
+    const lateral = (i ? 1 : -1) * (first ? 0.038 : 0.045) * arc;
+    x = mix(x, u, f) + lateral * sin(heading);
+    z = mix(z, v, f) + lateral * cos(heading);
+    yaw = mix(yaw, heading, ease(phase, 0.05, 0.91));
+    air = arc * (first ? 0.046 : 0.054);
+    roll =
+      mix(roll, 0, ease(phase, 0.07, 0.81)) -
+      (first ? 0 : 0.1) * ease(phase, 0.53, 0.94) * (1 - ease(t, b, b + 0.12));
   }
-  if (!i) yaw -= 0.51 * ease(t, 5.1, 5.46) * (1 - ease(t, 5.47, 6.12));
-  else yaw -= 1.05 * ease(t, 5.46, 6.08) * (1 - ease(t, 6, 6.72));
-  const y = 0.099 * cos(roll) + (roll > 0 ? 0.201 : -0.083) * sin(roll) + air;
-  return { x, y, z, yaw, roll };
+  // Swivel on the balls of the feet as the shoulders lead the turn.
+  if (!i) yaw -= 0.42 * ease(t, 5, 5.36) * (1 - ease(t, 5.36, 5.92));
+  else yaw -= 0.69 * ease(t, 5.48, 5.99) * (1 - ease(t, 5.99, 6.47));
+  const rad = roll > 0 ? 0.201 : -0.083;
+  const y = 0.099 * cos(roll) + rad * sin(roll) + air;
+  const pivot = rad * (cos(roll) - 1) - 0.099 * sin(roll);
+  const shift = pivot * (i ? ease(t, 4.36, 5.12) : 1);
+  return { x: x + shift * cos(yaw), y, z: z - shift * sin(yaw), yaw, roll };
 }
 
 export async function repair() {
@@ -94,22 +122,23 @@ export async function repair() {
   const keyframes = [
     [0, 0.836, 0.43, 0],
     [3.46, 0.836, 0.43, 0],
-    [3.98, 0.85, 0.474, -0.018],
-    [4.35, 0.707, 0.558, -0.07],
-    [4.83, 0.597, 0.828, -0.103],
-    [5.25, 0.603, 0.934, -0.035],
-    [5.58, 0.694, 0.947, 0.007],
-    [5.93, 0.8, 0.923, -0.026],
-    [6.19, 0.903, 0.926, -0.16],
-    [6.48, 1.065, 0.94, -0.356],
-    [6.75, 1.25, 0.91, -0.55],
-    [7.01, 1.558, 0.946, -0.684],
-    [7.27, 1.854, 0.909, -0.777],
-    [7.54, 2.16, 0.94, -0.873],
-    [7.8, 2.49, 0.908, -1.096],
-    [8.07, 2.8, 0.941, -1.18],
-    [8.34, 3.12, 0.91, -1.3],
-    [8.72, 3.59, 0.947, -1.52],
+    [3.85, 0.865, 0.45, 0.008],
+    [4.12, 0.779, 0.485, -0.04],
+    [4.45, 0.618, 0.62, -0.111],
+    [4.83, 0.578, 0.841, -0.117],
+    [5.14, 0.625, 0.919, -0.055],
+    [5.38, 0.698, 0.928, 0.018],
+    [5.68, 0.751, 0.919, -0.036],
+    [5.95, 0.796, 0.911, -0.114],
+    [6.19, 0.89, 0.935, -0.263],
+    [6.48, 1.002, 0.912, -0.39],
+    [6.74, 1.165, 0.936, -0.486],
+    [7.02, 1.382, 0.912, -0.441],
+    [7.28, 1.646, 0.933, -0.414],
+    [7.54, 1.916, 0.906, -0.482],
+    [7.8, 2.196, 0.936, -0.551],
+    [8.06, 2.472, 0.911, -0.537],
+    [8.32, 2.752, 0.932, -0.492],
   ];
   const path = new T.VectorKeyframeTrack(
     "hips",
@@ -121,12 +150,20 @@ export async function repair() {
     root.visible = t < exitTime;
     if (!root.visible) return;
     const s = (a, b) => ease(t, a, b);
-    const lift = s(4.19, 5.4),
+    const lift = s(4.35, 5.36),
       withdraw = s(3.4, 4.05),
-      walk = s(5.92, 6.93);
-    const pace = ((t - 6.74) * 2 * PI) / 1.07;
-    const yaw = -1.31 * s(5.16, 6.05) - 1.43 * s(5.83, 6.91);
-    const lean = 0.82 - 0.22 * withdraw + 0.18 * s(3.99, 4.35) - 0.71 * lift;
+      walk = s(5.65, 6.66);
+    const pace = ((t - 6.5) * 2 * PI) / 1.045;
+    const turn = (lead) =>
+      -1.55 * s(5.03 - lead, 6.17 - lead) - 1.49 * s(5.84 - lead, 6.75 - lead);
+    const yaw = turn(0) + 0.081 * walk * cos(pace);
+    const lean =
+      0.86 -
+      0.23 * withdraw +
+      0.29 * s(3.86, 4.39) -
+      0.89 * lift +
+      0.068 * s(5.32, 6.18) -
+      0.025 * walk * sin(2 * pace);
     // Three sockets. Pull off the wheel before reaching across to the next bolt.
     const offset = s(0.96, 1.53) * 2.52 + s(2.04, 2.61) * 2.51;
     const release = sin(PI * s(0.76, 1.66)) + sin(PI * s(1.88, 2.76));
@@ -141,9 +178,13 @@ export async function repair() {
     const stroke = (0.028 * release - 0.018 * press) * (1 - withdraw);
     orient(hips, x, y, z, yaw);
     const twist =
-      yaw - 0.13 * s(5, 5.72) * (1 - walk) + 0.09 * walk * cos(pace);
+      turn(0.144) -
+      0.11 * walk * cos(pace - 0.19) +
+      0.046 * sin(3 * t) * (1 - withdraw);
     const back = lean + 0.06 * sin(t * 3.3) * (1 - withdraw) - stroke;
     orient(torso, x + stroke, y, z, twist, back);
+    torso.rotation.x =
+      0.082 * sin(PI * s(3.86, 5.3)) + 0.046 * walk * sin(pace);
     const neck = local(torso, -0.047, 0.652, 0);
     const look = 0.71 + 0.105 * sin(3 * t) + 0.06 * press;
     orient(
@@ -151,8 +192,10 @@ export async function repair() {
       neck.x,
       neck.y,
       neck.z,
-      yaw - 0.48 * s(4.9, 5.72) * (1 - walk),
-      mix(look, 0.08, lift) + 0.023 * walk * sin(pace * 2),
+      turn(0.32) + 0.048 * sin(2.7 * t),
+      mix(look, 0.045, s(4.24, 5.23)) +
+        0.078 * sin(PI * s(5.07, 6.23)) +
+        0.022 * walk * sin(pace * 2 - 0.28),
     );
     const plane = V(0, 0, 1).applyAxisAngle(up, yaw);
     const front = V(-1, 0, 0).applyAxisAngle(up, yaw);
@@ -192,7 +235,12 @@ export async function repair() {
       0.056 * sin(offset),
     );
     const carry = local(hips, -0.36, -0.074 - 0.077 * lift, 0.254);
-    const free = local(hips, -0.039 + 0.139 * cos(pace) * walk, -0.105, 0.263);
+    const free = local(
+      hips,
+      -0.039 + 0.148 * cos(pace - 0.24) * walk,
+      -0.105 - 0.022 * walk * cos(pace - 0.24),
+      0.263,
+    );
     // Raise the socket clear of the rim, then let the wrench hang from the hand.
     const tilt =
       0.055 +
@@ -214,8 +262,8 @@ export async function repair() {
         const brace = knees[0].clone().add(V(0.057, 0.103, 0));
         const swing = local(
           hips,
-          -0.073 - 0.173 * walk * cos(pace),
-          -0.106,
+          -0.073 - 0.168 * walk * cos(pace - 0.24),
+          -0.106 + walk * (0.031 * cos(pace - 0.24) - 0.009),
           -0.256,
         );
         palm.lerp(brace, s(3.29, 3.99)).lerp(swing, s(4.4, 5.35));

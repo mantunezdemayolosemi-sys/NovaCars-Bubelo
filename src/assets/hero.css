@@ -481,3 +481,100 @@
   opacity: 0.38;
   background: none;
 }
+
+.workshop {
+  background: color-mix(in srgb, var(--ink) 70%, black);
+  color: var(--paper);
+}
+.workshop-inner,
+.workshop-detail {
+  display: grid;
+  grid-template-columns: 39% 55%;
+  justify-content: space-between;
+}
+.workshop-inner {
+  align-items: center;
+  padding-block: clamp(46px, 5.4vw, 98px);
+}
+.workshop-copy :is(h1, h2) {
+  font-size: clamp(40px, 4.7vw, 84px);
+  font-weight: 530;
+  letter-spacing: -0.048em;
+  margin: 20px 0 22px;
+}
+.workshop :is(p, figcaption) {
+  color: #c5c6c7;
+}
+.workshop-copy p:first-of-type {
+  color: var(--paper);
+  font-size: clamp(19px, 1.55vw, 28px);
+  line-height: 1.4;
+}
+.workshop-copy p + p,
+.workshop-detail p + p {
+  margin-top: 16px;
+}
+.workshop-copy a,
+.workshop-detail a {
+  margin-top: 24px;
+}
+.workshop-copy .link,
+.workshop-copy .link:hover {
+  color: var(--gold);
+}
+.workshop figure {
+  position: relative;
+}
+.workshop img {
+  width: 100%;
+  height: clamp(414px, 34vw, 700px);
+  display: block;
+  object-fit: cover;
+  object-position: 52% center;
+}
+.workshop figcaption {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  font-size: 12px;
+}
+.site .workshop-detail h2 {
+  margin: 0;
+}
+.workshop-detail p {
+  font-size: clamp(17px, 1.35vw, 23px);
+}
+@media (min-width: 961px) and (max-width: 1150px) {
+  .top nav {
+    gap: 1.7vw;
+  }
+  .top nav a {
+    font-size: 14px;
+  }
+  .top .ghost {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 960px) {
+  .workshop-inner,
+  .workshop-detail {
+    grid-template-columns: 46% 49%;
+  }
+}
+@media (max-width: 720px) {
+  .workshop-inner,
+  .workshop-detail {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .workshop-inner {
+    padding-bottom: 62px;
+  }
+  .workshop img {
+    height: auto;
+  }
+  .workshop-copy :is(h1, h2) {
+    margin: 15px 0;
+  }
+}

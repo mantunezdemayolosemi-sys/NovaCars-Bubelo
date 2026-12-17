@@ -1,4 +1,4 @@
-import { repair, exitTime } from "./studio/repair";
+import { repair, exitTime, orbit, turnSpeed } from "./studio/repair";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -153,6 +153,7 @@ export async function studio(signal) {
       if (m.isMesh) {
         m.geometry.dispose();
         m.material.uniforms?.shadowMapAO?.value.dispose();
+        m.material.map?.dispose();
         m.material.dispose();
       }
     });
@@ -220,7 +221,7 @@ export async function studio(signal) {
     home = 2.32;
   work.disabled = !mechanic;
   let elapsed = reduce.matches || !mechanic ? duration : 0,
-    angle = home,
+    angle = elapsed ? home : orbit(0),
     visible = true,
     start = null,
     last = 0,
@@ -231,7 +232,7 @@ export async function studio(signal) {
     height = 0,
     replay = null,
     fastForward = false;
-  // The hub and mechanic share one transform. Begin the turntable only after the exit.
+
   function labelPlay() {
     const intro = elapsed < exitTime && !reduce.matches;
     const label = intro
@@ -255,7 +256,8 @@ export async function studio(signal) {
     el.style.setProperty("--hot", focus + "%");
     work.setAttribute("aria-pressed", String(active));
     finish.setAttribute("aria-pressed", String(!active));
-    const framing = mix(2.85 - 0.09 * approach, 2.54, polished);
+    const clear = ease(elapsed, 4.26, 6.62);
+    const framing = mix(2.83 - 0.11 * approach + 0.37 * clear, 2.54, polished);
     const lens = Math.max(framing / camera.aspect, 1.19);
     camera.position.set(0, 1.43 + 0.09 * polished + 0.22 * approach, 7.1);
     camera.fov = (2 * Math.atan(lens / 7.1) * 180) / Math.PI;
@@ -266,8 +268,8 @@ export async function studio(signal) {
     );
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    car.position.x = mix(-0.39, 0, polished);
-    car.rotation.y = mix(2.64, angle, polished);
+    car.position.x = mix(-0.39, 0, ease(elapsed, 6.54, duration));
+    car.rotation.y = angle;
     car.updateMatrixWorld();
     const warm = 1 - polished;
     scene.environmentIntensity = 0.64 + 0.32 * polished + 0.13 * travel;
@@ -335,7 +337,7 @@ export async function studio(signal) {
       if (replay) {
         replay.time += dt;
         if (replay.time >= 0.32) {
-          angle = home;
+          angle = orbit(0);
           elapsed = 0;
           replay = null;
           canvas.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -343,12 +345,13 @@ export async function studio(signal) {
             easing: "ease-out",
           });
         }
-      } else if (elapsed < duration)
+      } else if (elapsed < duration) {
         elapsed = Math.min(
           duration,
           elapsed + dt * (fastForward && elapsed < exitTime ? 2.15 : 1),
         );
-      else angle -= (dt * Math.PI * 2) / 52;
+        angle = orbit(elapsed);
+      } else angle -= dt * turnSpeed;
       draw();
     }
     frame = requestAnimationFrame(animate);
@@ -365,12 +368,13 @@ export async function studio(signal) {
   function skip() {
     replay = null;
     fastForward = false;
+    if (reduce.matches && elapsed < duration) angle = home;
     elapsed = duration;
   }
   work.onclick = () => {
     if (replay) return;
     if (reduce.matches) {
-      angle = home;
+      angle = orbit(0);
       elapsed = 0;
       running = false;
     } else {

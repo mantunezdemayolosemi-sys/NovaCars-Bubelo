@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { studio } from "../components/studio.js";
+import workshop from "../assets/taller.webp";
 import photo from "../assets/diagnostico.jpg";
 import { useApp } from "../context/app";
 import { Brand, Chat, Missing } from "../components/UI";
@@ -159,6 +160,69 @@ function Services({ full = false }: { full?: boolean }) {
     </section>
   );
 }
+function About({ full = false }: { full?: boolean }) {
+  const { db } = useApp();
+  return (
+    <>
+      <section className="workshop">
+        <div className="wrap workshop-inner">
+          <div className="workshop-copy">
+            <div className="eyebrow">El taller · Lima</div>
+            {full ? <h1>Sobre nosotros</h1> : <h2>Sobre nosotros</h2>}
+            <p>
+              En {db.identity.name} nos especializamos en el diagnóstico,
+              mantenimiento y reparación de vehículos de alta gama.
+            </p>
+            <p>
+              Un ruido al frenar, una vibración en el volante o una luz en el
+              tablero. Lo primero es escucharte para entender qué cambió en tu
+              auto y en qué momento lo notas.
+            </p>
+            {full ? (
+              <a href="#/evaluacion" className="btn gold">
+                Solicitar cotización <ArrowUpRight />
+              </a>
+            ) : (
+              <a href="#/sobre-nosotros" className="link">
+                Conoce el taller <ArrowRight />
+              </a>
+            )}
+          </div>
+          <figure>
+            <img
+              src={workshop}
+              width="1536"
+              height="1024"
+              loading={full ? "eager" : "lazy"}
+              alt="Técnico inspeccionando el motor con una lámpara de mano"
+            />
+            <figcaption>Imagen ilustrativa</figcaption>
+          </figure>
+        </div>
+      </section>
+      {full && (
+        <section className="wrap section workshop-detail">
+          <h2>Tu auto, en detalle</h2>
+          <div>
+            <p>
+              Desde el recojo en tu domicilio, registramos el kilometraje y el
+              estado de tu vehículo. En el taller contrastamos lo que nos
+              contaste con las pruebas de diagnóstico.
+            </p>
+            <p>
+              Te explicamos qué encontramos, qué conviene atender primero y
+              cuánto cuesta cada trabajo. Tú decides qué autorizar. Si surge
+              algo más, volvemos a consultarte antes de continuar.
+            </p>
+            <a className="link" href="#/como-trabajamos">
+              Cómo trabajamos <ArrowRight />
+            </a>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
 function Process({ full = false }: { full?: boolean }) {
   return (
     <section className="wrap section">
@@ -207,6 +271,7 @@ export function Public() {
               ["inicio", "Inicio"],
               ["servicios", "Servicios"],
               ["como-trabajamos", "Cómo trabajamos"],
+              ["sobre-nosotros", "Sobre nosotros"],
             ].map(([id, name]) => (
               <a
                 key={id}
@@ -260,12 +325,15 @@ export function Public() {
             </div>
           </section>
           <Services />
+          <About />
           <Process />
         </>
       ) : section === "servicios" ? (
         <Services full />
       ) : section === "como-trabajamos" ? (
         <Process full />
+      ) : section === "sobre-nosotros" ? (
+        <About full />
       ) : section === "evaluacion" ? (
         <RequestForm />
       ) : (
