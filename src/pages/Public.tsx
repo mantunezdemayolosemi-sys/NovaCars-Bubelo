@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { studio } from "../components/studio.js";
-import technician from "../assets/tecnico.webp";
 import photo from "../assets/diagnostico.jpg";
 import { useApp } from "../context/app";
 import { Brand, Chat, Missing } from "../components/UI";
@@ -41,13 +40,6 @@ function Studio() {
           tabIndex={0}
           aria-label="Vehículo en 3D. Usa las flechas para girar."
         />
-        <div className="technician">
-          <img
-            src={technician}
-            alt="Técnico ajustando la rueda trasera del deportivo"
-            draggable={false}
-          />
-        </div>
       </div>
       <div className="turn">
         <div className="scenes">

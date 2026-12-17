@@ -160,8 +160,7 @@
   inset: 0;
   background: url("./auto.webp") center / contain no-repeat;
 }
-.stage:not(.loaded) .turn,
-.stage:not(.loaded) .technician {
+.stage:not(.loaded) .turn {
   visibility: hidden;
 }
 .stage.fallback canvas {
@@ -192,25 +191,6 @@
 }
 .platform canvas:active {
   cursor: grabbing;
-}
-.technician {
-  pointer-events: none;
-  position: absolute;
-  opacity: 0;
-  translate: -1.65% -49%;
-  isolation: isolate;
-}
-.technician img {
-  display: block;
-  width: 100%;
-  filter: brightness(0.98) saturate(0.74);
-}
-.technician:before {
-  content: "";
-  position: absolute;
-  inset: 87% -10% -5% 2%;
-  background: radial-gradient(ellipse closest-side, #000 35%, transparent);
-  z-index: -1;
 }
 .turn {
   position: absolute;
@@ -310,8 +290,7 @@
   .loaded .turn {
     animation: enter 0.75s 0.18s backwards;
   }
-  .loaded .platform canvas,
-  .loaded .technician {
+  .loaded .platform canvas {
     animation: focus-in 0.76s ease-out backwards;
   }
   @keyframes focus-in {
@@ -492,4 +471,13 @@
     display: flex;
     margin-right: -8px;
   }
+}
+
+.stage:not([data-phase="ready"]) canvas {
+  cursor: default;
+}
+.rotation button:disabled {
+  cursor: default;
+  opacity: 0.38;
+  background: none;
 }

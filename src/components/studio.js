@@ -1,3 +1,4 @@
+import { repair, exitTime } from "./studio/repair";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -136,7 +137,15 @@ export async function studio(signal) {
   renderer.setPixelRatio(Math.min(2, Math.max(1.35, window.devicePixelRatio)));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(25, 1, 0.1, 40);
-  const car = await vehicle();
+  const [car, mechanic] = await Promise.all([
+    vehicle(),
+    repair().catch(() => null),
+  ]);
+  if (mechanic) {
+    mechanic.root.position.set(-0.956, 0, 1.495);
+    mechanic.root.rotation.y = Math.PI;
+    car.add(mechanic.root);
+  }
   let floor;
 
   function dispose() {
@@ -200,28 +209,17 @@ export async function studio(signal) {
   );
   const paint = car.getObjectByName("body").material;
   const led = car.getObjectByName("leds").material;
-  const tech = el.querySelector(".technician"),
-    work = el.querySelector("#work"),
+  const work = el.querySelector("#work"),
     finish = el.querySelector("#finish");
-  const techAvailable = await tech
-    .querySelector("img")
-    .decode()
-    .then(
-      () => true,
-      () => false,
-    );
-  if (signal.aborted) {
-    dispose();
-    return;
-  }
   const wheel = new T.Vector3(),
-    projected = new T.Vector3();
+    lampOffset = new T.Vector3(-0.085, 0.06, 0.32);
+  const controls = [el.querySelector("#prev"), el.querySelector("#next")];
   const ease = T.MathUtils.smoothstep,
     mix = T.MathUtils.lerp;
-  const duration = 6.4,
+  const duration = exitTime + 2.25,
     home = 2.32;
-  work.disabled = !techAvailable;
-  let elapsed = reduce.matches || !techAvailable ? duration : 0,
+  work.disabled = !mechanic;
+  let elapsed = reduce.matches || !mechanic ? duration : 0,
     angle = home,
     visible = true,
     start = null,
@@ -233,28 +231,43 @@ export async function studio(signal) {
     height = 0,
     replay = null,
     fastForward = false;
-  // Only the camera moves during the repair. The socket follows the rear hub in perspective.
+  // The hub and mechanic share one transform. Begin the turntable only after the exit.
+  function labelPlay() {
+    const intro = elapsed < exitTime && !reduce.matches;
+    const label = intro
+      ? running
+        ? "Pausar animación"
+        : "Reanudar animación"
+      : running
+        ? "Pausar giro"
+        : "Iniciar giro";
+    play.setAttribute("aria-label", label);
+  }
   function draw() {
-    const sweep = ease(elapsed, 3.55, 6.35);
-    const polished = ease(elapsed, 4.12, 6.4);
-    const technician = 1 - ease(elapsed, 3.6, 4.85);
-    const approach = ease(elapsed, 0, 4.4);
+    const sweep = ease(elapsed, exitTime, duration);
+    const polished = ease(elapsed, exitTime + 0.15, duration);
+    const lamp = 1 - ease(elapsed, 3.4, 4.32);
+    const approach = ease(elapsed, 0, 5.55);
     const travel = Math.sin(sweep * Math.PI);
-    const active = elapsed < 4.5 || !!replay;
+    const active = elapsed < exitTime || !!replay;
     const focus = mix(65, 49, polished) + pan * 6;
     el.style.setProperty("--phase", elapsed / duration);
     el.style.setProperty("--hot", focus + "%");
     work.setAttribute("aria-pressed", String(active));
     finish.setAttribute("aria-pressed", String(!active));
-    const framing = mix(2.87 - 0.15 * approach, 2.54, polished);
-    const lens = Math.max(framing / camera.aspect, 1.08);
+    const framing = mix(2.85 - 0.09 * approach, 2.54, polished);
+    const lens = Math.max(framing / camera.aspect, 1.19);
     camera.position.set(0, 1.43 + 0.09 * polished + 0.22 * approach, 7.1);
     camera.fov = (2 * Math.atan(lens / 7.1) * 180) / Math.PI;
-    camera.lookAt(0, 0.59, 0);
+    camera.lookAt(
+      0,
+      0.59 + 0.13 * ease(elapsed, 3.52, 5.43) * (1 - polished),
+      0,
+    );
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     car.position.x = mix(-0.39, 0, polished);
-    car.rotation.y = mix(2.735 - 0.225 * approach, angle, polished);
+    car.rotation.y = mix(2.64, angle, polished);
     car.updateMatrixWorld();
     const warm = 1 - polished;
     scene.environmentIntensity = 0.64 + 0.32 * polished + 0.13 * travel;
@@ -267,24 +280,37 @@ export async function studio(signal) {
     led.color.setScalar(0.19 + polished * 1.55);
     glint.position.set(2.65 - 5.3 * sweep, 1.94, 1.05);
     glint.intensity = travel * 7;
-    tech.setAttribute("aria-hidden", String(!active));
-    tech.style.opacity = technician;
-    workLamp.intensity = 0;
-    if (technician > 0) {
-      // Position relative to the left rear rim of the 458, in metres.
-      wheel.set(-0.96, 0.39, 1.5).applyMatrix4(car.matrixWorld);
-      workLamp.position.copy(wheel);
-      workLamp.position.y += 0.22;
-      workLamp.position.z += 0.42;
-      workLamp.position.x += 0.23;
-      workLamp.intensity = technician * (0.65 + 0.15 * Math.sin(3 * elapsed));
-      projected.copy(wheel).project(camera);
-      const depth = -wheel.applyMatrix4(camera.matrixWorldInverse).z;
-      const px = (height * 7.1) / (2 * lens * depth);
-      tech.style.width = px * 1.37 + "px";
-      tech.style.left = (width * (1 + projected.x)) / 2 + "px";
-      tech.style.top = (height * (1 - projected.y)) / 2 + "px";
+    mechanic?.pose(elapsed);
+    const phase =
+      elapsed < 3.45
+        ? "repair"
+        : elapsed < 5.48
+          ? "rise"
+          : elapsed < exitTime
+            ? "exit"
+            : "ready";
+    if (el.dataset.phase !== phase) {
+      el.dataset.phase = phase;
+      labelPlay();
+      for (const button of controls)
+        button.disabled = phase !== "ready" && !reduce.matches;
+      canvas.setAttribute(
+        "aria-label",
+        {
+          repair:
+            "El técnico ajusta la rueda trasera con una llave de impacto.",
+          rise: "El técnico retira la herramienta y se pone de pie.",
+          exit: "El técnico sale del taller.",
+          ready: "Vehículo en 3D. Usa las flechas para girar.",
+        }[phase],
+      );
     }
+    wheel.set(-0.96, 0.39, 1.5).applyMatrix4(car.matrixWorld);
+    workLamp.position.copy(wheel).add(lampOffset);
+    workLamp.intensity = lamp * (0.092 + 0.016 * Math.sin(elapsed * 3));
+    canvas.style.opacity = replay
+      ? String(1 - ease(replay.time, 0, 0.32))
+      : "1";
     renderer.render(scene, camera);
     el.querySelector("#deg").textContent =
       String(
@@ -308,21 +334,19 @@ export async function studio(signal) {
       pan = mix(pan, targetPan, 1 - Math.exp(-dt * 4));
       if (replay) {
         replay.time += dt;
-        const phase = ease(replay.time, 0, replay.duration);
-        angle = mix(replay.from, replay.to, phase);
-        elapsed = mix(
-          replay.elapsed,
-          0,
-          ease(replay.time, replay.duration * 0.46, replay.duration + 0.95),
-        );
-        if (elapsed === 0) {
+        if (replay.time >= 0.32) {
           angle = home;
+          elapsed = 0;
           replay = null;
+          canvas.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 410,
+            easing: "ease-out",
+          });
         }
       } else if (elapsed < duration)
         elapsed = Math.min(
           duration,
-          elapsed + dt * (fastForward && elapsed < 3.55 ? 3 : 1),
+          elapsed + dt * (fastForward && elapsed < exitTime ? 2.15 : 1),
         );
       else angle -= (dt * Math.PI * 2) / 52;
       draw();
@@ -331,7 +355,7 @@ export async function studio(signal) {
   }
   function update() {
     cancelAnimationFrame(frame);
-    play.setAttribute("aria-label", running ? "Pausar giro" : "Iniciar giro");
+    labelPlay();
     play.classList.toggle("paused", !running);
     if (running && visible && !document.hidden && start === null) {
       last = performance.now();
@@ -344,21 +368,13 @@ export async function studio(signal) {
     elapsed = duration;
   }
   work.onclick = () => {
-    if (replay || elapsed < 3.55) return;
+    if (replay) return;
     if (reduce.matches) {
       angle = home;
       elapsed = 0;
       running = false;
     } else {
-      const diff = home - angle;
-      const turn = Math.atan2(Math.sin(diff), Math.cos(diff));
-      replay = {
-        from: angle,
-        to: angle + turn,
-        time: 0,
-        elapsed,
-        duration: 0.6 + 0.48 * Math.abs(turn),
-      };
+      replay = { time: 0 };
       running = true;
     }
     fastForward = false;
@@ -397,6 +413,7 @@ export async function studio(signal) {
     "change",
     () => {
       running = !reduce.matches;
+      delete el.dataset.phase;
       if (!running) {
         skip();
         draw();
@@ -411,6 +428,7 @@ export async function studio(signal) {
     update();
   };
   function rotate(delta) {
+    if (elapsed < exitTime && !reduce.matches) return;
     running = false;
     skip();
     angle += delta;
@@ -426,12 +444,14 @@ export async function studio(signal) {
     }
   };
   canvas.onpointerdown = (e) => {
+    if (elapsed < exitTime && !reduce.matches) return;
     start = e.clientX;
     canvas.setPointerCapture(e.pointerId);
     update();
   };
   canvas.onpointermove = (e) => {
     if (start !== null) {
+      if (Math.abs(e.clientX - start) < 1) return;
       skip();
       angle += (e.clientX - start) * 0.009;
       start = e.clientX;
