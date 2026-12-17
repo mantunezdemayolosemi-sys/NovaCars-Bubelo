@@ -10,5 +10,5 @@ La navegación pública y cada área operativa usan rutas independientes. El men
 
 - [Ferrari 458 Italia de vicent091036](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modelo y mapa de oclusión del [ejemplo de Three.js](https://threejs.org/examples/webgl_materials_car.html). Se adaptaron materiales, encuadre e iluminación. La imagen estática procede de la escena.
 - [Switzer de Indian Type Foundry](https://www.fontshare.com/fonts/switzer). El binario se obtiene de Fontshare al compilar y se excluye del repositorio. Saira e IBM Plex se instalan mediante Fontsource.
-- Los avisos de licencia de las bibliotecas están incluidos en el HTML generado. La foto de diagnóstico es una ilustración generada con IA. El croquis y sus zonas proceden de la plantilla HTML de cotización proporcionada.
-- Las imágenes y el código de las propuestas iniciales se guardan en `docs/propuestas` para referencia. La versión que se debe revisar es `Bubelo.html` en la raíz del proyecto.
+- Los avisos de licencia de las bibliotecas están disponibles en `/licenses.txt`. La foto de diagnóstico es una ilustración generada con IA. El croquis y sus zonas proceden de la plantilla HTML de cotización proporcionada.
+- Las imágenes y el código de las propuestas iniciales se guardan en `docs/propuestas` para referencia. La versión actual se revisa con el servidor local en `/` y `/admin`.

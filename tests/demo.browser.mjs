@@ -1,8 +1,8 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
-import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
-const base = pathToFileURL(resolve("Bubelo.html")).href;
+import { fixture } from "./fixture.mjs";
+const test = await fixture();
+const { base, password } = test;
 const b = await chromium.launch({
   channel: process.env.CHROMIUM_CHANNEL || "chrome",
   args: ["--enable-unsafe-swiftshader"],
@@ -16,16 +16,19 @@ try {
   p.setDefaultTimeout(process.env.CI ? 45000 : 12000);
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text().slice(0, 190));
+    if (m.type() === "error" && !m.text().includes("401"))
+      errors.push(m.text().slice(0, 190));
   });
   p.on("request", (r) => {
-    if (r.url().startsWith("http")) errors.push("Solicitud externa inesperada");
+    if (r.url().startsWith("http") && !r.url().startsWith(base + "/"))
+      errors.push("Solicitud externa inesperada");
   });
   const at = async (s) => {
-    await p.evaluate((s) => {
-      location.hash = "#/" + s;
-    }, s);
-    await p.waitForFunction((s) => location.hash === "#/" + s, s);
+    const admin = s.startsWith("panel");
+    const url = base + (admin ? "/admin#/" : "/#/") + (admin ? s.slice(6) : s);
+    if (p.url().split("#")[0] !== url.split("#")[0]) await p.goto(url);
+    else await p.evaluate((u) => (location.href = u), url);
+    await p.locator("h1").first().waitFor();
     await p.waitForTimeout(120);
   };
   const btn = (name) =>
@@ -69,11 +72,16 @@ try {
     await field("plate", "DEMO98");
     await field("reason", "Mantenimiento con recojo");
     await p.locator("[name=pickup]").check();
-    await btn("Registrar solicitud y continuar por WhatsApp");
+    await btn("Enviar solicitud");
     await visible("Solicitud registrada");
     await btn("Continuar por WhatsApp");
     await p.keyboard.press("Escape");
-    await link("Acceso al panel");
+    assert.equal(await p.getByText("Acceso al panel").count(), 0);
+    await p.goto(base + "/admin");
+    await field("username", "admin");
+    await field("password", password);
+    await btn("Iniciar sesión");
+    await visible("Inicio del taller");
     await btn("Atención");
     await link("Solicitudes");
     await p.locator(".record").filter({ hasText: "Cliente Prueba" }).click();
@@ -95,10 +103,16 @@ try {
       print.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length,
       1,
     );
-    await link("Vista del cliente");
-    await btn("Aprobar todo");
-    await idle();
-    await btn("Volver");
+    const guest = await b.newPage();
+    guest.setDefaultTimeout(8000);
+    guest.on("pageerror", (e) => errors.push(e.message));
+    const privateLink = async () =>
+      p.getByText("Vista del cliente", { exact: true }).getAttribute("href");
+    const first = await privateLink();
+    await guest.goto(first);
+    await guest.getByText("Aprobar todo", { exact: true }).click();
+    await guest.getByText("Respuesta registrada").waitFor();
+    await p.reload();
     await btn("Crear orden");
     await field("place", "Domicilio de muestra");
     await btn("Guardar cita");
@@ -109,6 +123,7 @@ try {
     await p.locator("[name=none]").check();
     await p.locator("input[type=file]").setInputFiles("src/assets/top.png");
     await p.locator(".thumb").first().waitFor();
+    await p.getByLabel("Anotación").fill("Rayón en puerta izquierda");
     await btn("Confirmar recepción");
     await visible("Evaluación técnica");
     await p.locator("textarea").first().fill("Marcha estable");
@@ -127,12 +142,20 @@ try {
     }
     await p.locator("[name=validated]").check();
     await btn("Emitir cotización");
-    await link("Vista del cliente");
-    await p.locator("[name=check0]").check();
-    await p.locator("[name=check1]").check();
-    await btn("Enviar selección");
-    await idle();
-    await btn("Volver");
+    const second = await privateLink();
+    assert.notEqual(first, second);
+    await guest.goto(second);
+    await guest.locator("[name=check0]").check();
+    await guest.locator("[name=check1]").check();
+    await guest.getByText("Enviar selección", { exact: true }).click();
+    await guest.getByText("Respuesta registrada").waitFor();
+    await guest
+      .getByText("Enviar selección", { exact: true })
+      .waitFor({ state: "hidden" });
+    await guest.goto(first);
+    await guest.getByText("El enlace ya no está vigente").waitFor();
+    await guest.close();
+    await p.reload();
     await link("Duplicar y editar");
     await p.locator(".itemline").first().waitFor();
     assert.equal(await p.locator(".itemline").count(), 2);
@@ -178,7 +201,7 @@ try {
     await visible("Margen directo");
     await p
       .locator(".record")
-      .filter({ hasText: "OS-0011" })
+      .filter({ hasText: "OS-0023" })
       .filter({ hasText: "400.00" })
       .first()
       .waitFor();
@@ -257,8 +280,35 @@ try {
     await p.getByRole("searchbox").fill("OS-0006");
     await p.locator(".orderline").first().waitFor();
     assert.equal(await p.locator(".orderline").count(), 1);
+    await at("panel/ordenes/OS-0023/fotos");
+    await p.locator(".thumb").waitFor();
+    await visible("Rayón en puerta izquierda");
+    await at("panel/cotizaciones");
+    await link("Carpetas por cliente");
+    await p
+      .locator(".record")
+      .filter({ hasText: "Cliente Prueba" })
+      .first()
+      .click();
+    await visible("Cotizaciones (3)");
+    await at("panel/reportes");
+    assert.equal(await p.locator(".months button").count(), 12);
+    await p.locator(".months button:enabled").first().click();
+    assert.ok((await p.getByLabel("Desde").inputValue()).endsWith("-01-01"));
+    await at("panel/personal");
+    await btn("Añadir persona");
+    await field("username", "tecnico");
+    await field("name", "Sandro");
+    await field("password", password);
+    await p.getByLabel("Perfil y permisos").selectOption("Técnico");
+    await btn("Guardar cuenta");
+    await visible("Cuenta guardada");
     await at("panel/acceso");
-    await p.getByRole("button", { name: /Técnico/ }).click();
+    await btn("Cerrar sesión");
+    await field("username", "tecnico");
+    await field("password", password);
+    await btn("Iniciar sesión");
+    await visible("Inicio del taller");
     await at("panel/cobros");
     await visible("Tu perfil no tiene acceso");
     await at("panel/configuracion");
@@ -281,4 +331,5 @@ try {
   }
 } finally {
   await b.close();
+  await test.close();
 }

@@ -1,15 +1,10 @@
+import { api } from "../services/api";
+import { cmd } from "../services/commands";
 import { useState, useEffect } from "react";
 import {
-  cambiarEstado,
-  appointment,
-  receive,
-  evaluate,
   evidence,
-  localRepository,
   canSell,
   canWork,
-  log,
-  job,
   type Job,
   type Evidence,
 } from "../services";
@@ -28,38 +23,67 @@ import { Form, Field, Chat, Check } from "../components/UI";
 import { Diagram } from "../components/Diagram";
 type Upload = { info: Evidence; file: File };
 function Preview({ info, file }: { info: Evidence; file?: Blob }) {
-  const [url, set] = useState("");
+  const [url, set] = useState(""),
+    [failed, fail] = useState(false);
   useEffect(() => {
-    let path = "",
-      active = true;
-    Promise.resolve(file || localRepository.file(info.id)).then((blob) => {
-      if (blob && active) {
-        path = URL.createObjectURL(blob);
-        set(path);
-      }
-    });
+    if (info.removed) {
+      set("");
+      return;
+    }
+    let active = true,
+      path = "";
+    Promise.resolve(file || api("staff/media", { id: info.id }))
+      .then((blob) => {
+        if (active) {
+          path = URL.createObjectURL(blob);
+          set(path);
+        }
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
     return () => {
       active = false;
       if (path) URL.revokeObjectURL(path);
     };
-  }, [file, info.id]);
-  return url ? (
-    <a href={url} target="_blank" rel="noreferrer">
-      {info.mime !== "application/pdf" && (
-        <img className="thumb" src={url} alt={info.name} />
+  }, [file, info.id, info.removed]);
+  return (
+    <figure>
+      {info.removed ? (
+        <small>Imagen eliminada por vencimiento</small>
+      ) : failed ? (
+        <small>Archivo no disponible</small>
+      ) : url ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          {info.mime !== "application/pdf" && (
+            <img className="thumb" src={url} alt={info.note || info.name} />
+          )}
+          {info.name}
+        </a>
+      ) : (
+        <small>Cargando archivo…</small>
       )}
-      {info.name}
-    </a>
-  ) : null;
+      {!file && (
+        <figcaption>
+          <strong>{info.note || "Sin anotación"}</strong>
+          <small>
+            {info.by} · {fmt(info.at)}
+          </small>
+        </figcaption>
+      )}
+    </figure>
+  );
 }
 function Uploads({
   files,
   update,
+  hideExisting = false,
   existing = [],
   reports = false,
 }: {
   files: Upload[];
   update: (v: Upload[]) => void;
+  hideExisting?: boolean;
   existing?: Evidence[];
   reports?: boolean;
 }) {
@@ -105,6 +129,10 @@ function Uploads({
           }}
         />
       </label>
+      <small>
+        Añade una anotación por foto. Las imágenes se borran 24 horas después de
+        la entrega. Se conservan las notas y los informes PDF.
+      </small>
       {pending && (
         <input className="busy" required aria-label="Cargando archivos" />
       )}
@@ -114,25 +142,29 @@ function Uploads({
         </p>
       )}
       <div className="gallery">
-        {existing.map((info) => (
-          <Preview key={info.id} info={info} />
-        ))}
+        {!hideExisting &&
+          existing.map((info) => <Preview key={info.id} info={info} />)}
         {files.map(({ file, info }, i) => (
           <div key={info.id}>
             <Preview file={file} info={info} />
-            <Field
-              label="Descripción"
-              value={info.name}
-              onChange={(e) =>
-                update(
-                  files.map((v, j) =>
-                    i === j
-                      ? { file, info: { ...info, name: e.target.value } }
-                      : v,
-                  ),
-                )
-              }
-            />
+            <label>
+              Anotación
+              <textarea
+                rows={3}
+                placeholder="Ej. Rayón en la puerta izquierda"
+                maxLength={1000}
+                value={info.note || ""}
+                onChange={(e) =>
+                  update(
+                    files.map((v, j) =>
+                      i === j
+                        ? { file, info: { ...info, note: e.target.value } }
+                        : v,
+                    ),
+                  )
+                }
+              />
+            </label>
             <button
               type="button"
               className="link"
@@ -147,6 +179,102 @@ function Uploads({
   );
 }
 const blobs = (a: Upload[]) => new Map(a.map((v) => [v.info.id, v.file]));
+export function Photos({ c }: { c: Job }) {
+  const { role, save } = useApp(),
+    [files, update] = useState<Upload[]>([]);
+  const o = c.order,
+    r = o.receipt;
+  const deadline = o.delivery
+    ? new Date(
+        Date.parse(
+          (o.delivery.date.length === 10
+            ? o.delivery.date + "T00:00"
+            : o.delivery.date) + "-05:00",
+        ) + 86400000,
+      )
+    : null;
+  if (!r)
+    return (
+      <section className="block stack">
+        <h2>Fotos y anotaciones</h2>
+        <p>Las fotos del estado inicial se adjuntan al recibir el vehículo.</p>
+        {canSell(role) && (
+          <a className="btn" href={order(o.id, "recepcion")}>
+            {o.appointment ? "Registrar recepción" : "Coordinar el recojo"}
+          </a>
+        )}
+      </section>
+    );
+  return (
+    <section className="stack">
+      <h2>Fotos y anotaciones</h2>
+      <p>
+        {deadline
+          ? (deadline.getTime() <= Date.now()
+              ? "El plazo de conservación terminó el "
+              : "Las imágenes se eliminan el ") +
+            deadline.toLocaleString("es-PE", { timeZone: "America/Lima" }) +
+            " (Lima)."
+          : "Las fotos estarán disponibles hasta 24 horas después de la entrega."}{" "}
+        Las notas y los PDF se conservan.
+      </p>
+      <div className="block stack">
+        <h3>Estado al recibir el vehículo</h3>
+        <p>{r.condition}</p>
+        <p>
+          <b>Llaves</b> · {r.keys}
+          <br />
+          <b>Pertenencias</b> · {r.objects}
+        </p>
+        {r.photos.length === 0 && <small>Sin fotos de recepción.</small>}
+        <div className="gallery">
+          {r.photos.map((info) => (
+            <Preview info={info} key={info.id} />
+          ))}
+        </div>
+        {!o.delivery && canSell(role) && r.photos.length < 8 && (
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (files.length)
+                void save(
+                  () =>
+                    cmd(
+                      "addPhotos",
+                      c.id,
+                      files.map((f) => f.info),
+                    ),
+                  () => update([]),
+                  blobs(files),
+                );
+            }}
+          >
+            <Uploads
+              files={files}
+              existing={r.photos}
+              hideExisting
+              update={update}
+            />
+            {files.length > 0 && (
+              <button className="btn">Guardar fotos y notas</button>
+            )}
+          </form>
+        )}
+      </div>
+      {o.exam.files.length > 0 && (
+        <>
+          <h3>Diagnóstico</h3>
+          <div className="gallery">
+            {o.exam.files.map((info) => (
+              <Preview key={info.id} info={info} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 export function Reception({ c }: { c: Job }) {
   const { save, role, by } = useApp(),
     o = c.order,
@@ -226,8 +354,8 @@ export function Reception({ c }: { c: Job }) {
         <Form
           submit="Guardar cita"
           onSave={(f) =>
-            save((tx) =>
-              appointment(tx, c.id, {
+            save(() =>
+              cmd("appointment", c.id, {
                 date: f.date,
                 place: f.place,
                 status: f.status,
@@ -269,8 +397,8 @@ export function Reception({ c }: { c: Job }) {
             submit="Confirmar recepción"
             onSave={(f) =>
               save(
-                (tx) =>
-                  receive(tx, c.id, {
+                () =>
+                  cmd("receive", c.id, {
                     by: f.by,
                     date: f.date,
                     km: +f.km,
@@ -393,7 +521,7 @@ export function Evaluation({ c }: { c: Job }) {
           <p key={i}>{s}</p>
         ))}
         <div className="gallery">
-          {e.files.map((info) => (
+          {o.exam.files.map((info) => (
             <Preview key={info.id} info={info} />
           ))}
         </div>
@@ -412,7 +540,7 @@ export function Evaluation({ c }: { c: Job }) {
             same = button === "same",
             data = { ...e, files: [...e.files, ...files.map((v) => v.info)] };
           return save(
-            (tx) => evaluate(tx, c.id, data, close, same),
+            () => cmd("evaluate", c.id, data, close, same),
             () => {
               set(data);
               update([]);
@@ -589,7 +717,7 @@ export function Evaluation({ c }: { c: Job }) {
           {latest(c)
             ?.items.map((v) => v.name)
             .join(" · ")}{" "}
-          · {money(latest(c)!.total)}
+          {role !== "Técnico" && money(latest(c)!.total)}
         </p>
         <div className="buttons">
           <button value="save" className="btn outline">
@@ -624,17 +752,13 @@ export function Delay({ c }: { c: Job }) {
             ". Nueva entrega estimada para el " +
             fmt(d.eta)
           }
-          confirm={(tx) => {
-            const a = job(tx, c.id, "team");
-            a.order.delay!.notified = now();
-            log(a, tx.role, "Retraso comunicado por WhatsApp");
-          }}
+          confirm={() => cmd("notifyDelay", c.id)}
         />
         {d.notified && <small>Avisado · {fmt(d.notified)}</small>}
         <Form
           submit="Reanudar trabajo"
           onSave={(f) =>
-            save((tx) => cambiarEstado(tx, c.id, d.previous, f.reason))
+            save(() => cmd("cambiarEstado", c.id, d.previous, f.reason))
           }
         >
           <Field name="reason" label="Resolución" required />
@@ -647,8 +771,8 @@ export function Delay({ c }: { c: Job }) {
       <Form
         submit="Poner en espera"
         onSave={(f) =>
-          save((tx) =>
-            cambiarEstado(tx, c.id, "En espera", f.reason, {
+          save(() =>
+            cmd("cambiarEstado", c.id, "En espera", f.reason, {
               reason: f.reason,
               by: f.by,
               review: f.review,

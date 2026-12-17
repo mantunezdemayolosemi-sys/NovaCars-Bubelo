@@ -14,3 +14,8 @@ test-results/
 docs/propuestas/v2/Bubelo-v2.html
 /src/assets/switzer.woff2
 /Panel.html
+
+# Datos privados de la demo
+*.sqlite
+*.sqlite-*
+Acceso.txt

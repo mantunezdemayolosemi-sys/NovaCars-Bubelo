@@ -303,3 +303,239 @@
     display: none;
   }
 }
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 26px;
+  background: #141515;
+  color: #faf7f2;
+}
+.login form {
+  width: min(100%, 390px);
+}
+.login p {
+  color: #c9c7c0;
+}
+.login p.danger {
+  color: #ffb6a7;
+}
+.login h1 {
+  font-size: 42px;
+}
+.login .btn {
+  background: #e4c397;
+  color: #151515;
+  width: 100%;
+  margin-top: 8px;
+}
+.login input {
+  min-height: 50px;
+}
+.photo-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #ebe5db;
+  min-height: 56px;
+  padding: 12px 18px;
+  margin-bottom: 22px;
+  font-weight: 550;
+}
+.photo-link svg:last-child {
+  margin-left: auto;
+}
+.assign {
+  margin-top: 14px;
+}
+.gallery {
+  gap: 18px;
+}
+.gallery > * {
+  width: min(100%, 275px);
+}
+.gallery .thumb {
+  height: 175px;
+  object-fit: contain;
+  background: #ebe8e3;
+}
+.gallery figcaption strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.gallery label {
+  margin-top: 8px;
+}
+.annual {
+  background: #fffdf9;
+  border-block: 1px solid var(--line);
+  padding: 24px clamp(14px, 2vw, 32px);
+  margin-bottom: 28px;
+}
+.annual select {
+  width: auto;
+}
+.chart-summary {
+  margin: 22px 0;
+}
+.chart-summary strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  font-weight: 550;
+}
+.months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+}
+.months button {
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: stretch;
+  font-size: 14px;
+}
+.months button span {
+  display: flex;
+  height: 164px;
+  align-items: end;
+  justify-content: center;
+  background: repeating-linear-gradient(
+    to top,
+    #dedbd5 0 1px,
+    transparent 1px 25%
+  );
+}
+.months b {
+  font-weight: 450;
+}
+.months i {
+  display: block;
+  background: #434742;
+  width: 58%;
+  max-width: 46px;
+  min-height: 2px;
+  transform-origin: bottom;
+  transition: background-color 0.2s;
+}
+.months button.hover i,
+.months button[aria-pressed="true"] i {
+  background: #ba8a47;
+}
+.months button[aria-pressed="true"] b {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.months + small {
+  margin-top: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .months i {
+    animation: grow 0.48s cubic-bezier(0.22, 0.68, 0.25, 1) backwards;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
+.finance button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 550;
+  font-size: 16px;
+}
+.finance small {
+  font-weight: 400;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .annual {
+    padding-inline: 8px;
+  }
+  .annual .buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .annual select {
+    width: 100%;
+    font-size: 15px;
+    padding: 8px;
+  }
+  .months button {
+    font-size: 11px;
+  }
+  .months button span {
+    height: 130px;
+  }
+  .months i {
+    width: 75%;
+  }
+  .chart-summary strong {
+    font-size: 24px;
+  }
+  .stats.finance {
+    display: block;
+  }
+  .stats.finance button {
+    width: 100%;
+    border: 0;
+    padding: 12px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .stats.finance button + button {
+    border-top: 1px solid var(--line);
+  }
+  .stats.finance strong {
+    font-size: 21px;
+    margin: 0;
+  }
+  .stats.finance small {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+}
+
+.signin-brand {
+  font: 550 18px var(--display);
+  color: #e4c397;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid #ffffff40;
+  padding-bottom: 18px;
+}
+.signin-brand img {
+  display: block;
+  max-height: 70px;
+  max-width: 100%;
+  margin-bottom: 12px;
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.gallery figure {
+  overflow-wrap: anywhere;
+}
+.gallery a {
+  display: block;
+  font-size: 14px;
+}
+.gallery figcaption {
+  margin: 8px 0;
+}
+.gallery img {
+  margin-bottom: 6px;
+}
+.gallery input {
+  font-size: 16px;
+}

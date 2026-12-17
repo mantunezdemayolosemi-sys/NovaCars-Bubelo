@@ -245,6 +245,8 @@ export function emitirCotizacion(
   check(
     Number.isSafeInteger(sums.total) &&
       sums.total >= (o ? paid(o) : 0) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(d.expires) &&
+      new Date(d.expires).toISOString().slice(0, 10) === d.expires &&
       d.expires >= today() &&
       d.term.trim() &&
       d.scope.trim() &&
@@ -252,7 +254,15 @@ export function emitirCotizacion(
     "Verifica total, vigencia, alcance, asesor y plazo. El total debe cubrir los cobros previos.",
   );
   const q = structuredClone({
-    ...d,
+    items: d.items,
+    tax: d.tax,
+    rate: d.rate,
+    advisor: d.advisor,
+    scope: d.scope,
+    notes: d.notes,
+    zones: d.zones,
+    expires: d.expires,
+    term: d.term,
     ...sums,
     identity: tx.db.identity,
     client: c.client,
@@ -321,6 +331,18 @@ export function registrarAprobacion(
       channel.trim() &&
       (q.initial ? !c.order : c.order?.stage === "Confirmación final"),
     "Versión vencida, resuelta o sin respaldo.",
+  );
+  check(
+    [
+      "Aprobada",
+      "Rechazada",
+      "Cambios solicitados",
+      "Pendiente de revisión",
+    ].includes(status) &&
+      Array.isArray(selected) &&
+      selected.every(Number.isInteger) &&
+      (status === "Pendiente de revisión" || !selected.length),
+    "Decisión no válida.",
   );
   if (status === "Pendiente de revisión")
     check(

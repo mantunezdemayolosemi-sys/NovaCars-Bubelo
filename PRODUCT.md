@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-React, TypeScript y Vite. Prototipo local con rutas hash. Datos de prueba en el navegador y evidencia en IndexedDB.
+React, TypeScript y Vite. Prototipo local con rutas hash. Dos entradas independientes, una API Node.js y una base compartida SQLite. Acceso del personal por sesión y del cliente mediante enlace temporal por versión.
 
 ## Users
 
@@ -25,7 +25,7 @@ Atención personalizada por WhatsApp y evaluación en ruta y taller. Solo datos 
 ## Capabilities and Constraints
 
 Cada versión conserva los importes y la identidad emitida. La entrega exige pago completo por defecto. Si se habilitan excepciones, solo Administración puede autorizar una con motivo, importe, compromiso de pago y responsable. El saldo sigue visible y se alerta al vencer.
-Queda por confirmar la cobertura de garantía, el precio del diagnóstico independiente y la política de conservación.
+Las imágenes de recepción y diagnóstico caducan a las 24 horas de la entrega. Se conservan las anotaciones y los PDF. Quedan por confirmar la cobertura de garantía y el precio del diagnóstico independiente.
 
 ## Brand Commitments
 

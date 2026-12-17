@@ -1,3 +1,4 @@
+import { cmd } from "../services/commands";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { lead, panel, order, quote, useApp, go } from "../context/app";
@@ -16,23 +17,24 @@ import {
   Missing,
 } from "../components/UI";
 import {
-  addCar,
-  addClient,
-  attachRequest,
   carData,
   clientData,
-  closeLead,
-  crearOrden,
-  follow,
-  link,
   matches,
   pending,
   sources,
-  updateKm,
   type Case,
 } from "../services";
-import { today, carName, fmt, leadState, match, latest } from "../utils/core";
-import { RequestForm } from "./Public";
+import {
+  today,
+  carName,
+  fmt,
+  leadState,
+  match,
+  latest,
+  money,
+  status,
+} from "../utils/core";
+import { RequestForm } from "./Request";
 import { Versions } from "./Quotes";
 export function Leads() {
   const { db, path } = useApp(),
@@ -160,7 +162,7 @@ function Lead({ c }: { c: Case }) {
                 className="btn"
                 onClick={() =>
                   save(
-                    (tx) => crearOrden(tx, c.id),
+                    () => cmd("crearOrden", c.id),
                     (o) => go(order(o.id, "recepcion")),
                   )
                 }
@@ -223,9 +225,9 @@ function Lead({ c }: { c: Case }) {
             }
             onSave={(f) =>
               save(
-                (tx) =>
-                  link(
-                    tx,
+                () =>
+                  cmd(
+                    "link",
                     c.id,
                     { ...c.client, name: f.name },
                     {
@@ -314,7 +316,7 @@ function Lead({ c }: { c: Case }) {
                   key={a.id}
                   onClick={() =>
                     save(
-                      (tx) => attachRequest(tx, c.id, a.id),
+                      () => cmd("attachRequest", c.id, a.id),
                       () => go(lead(a.id)),
                     )
                   }
@@ -330,9 +332,9 @@ function Lead({ c }: { c: Case }) {
           <Form
             submit="Guardar seguimiento"
             onSave={(f) =>
-              save((tx) =>
-                follow(
-                  tx,
+              save(() =>
+                cmd(
+                  "follow",
                   c.id,
                   f.summary,
                   f.step,
@@ -374,7 +376,7 @@ function Lead({ c }: { c: Case }) {
           <summary>Cerrar atención</summary>
           <Form
             submit="Cerrar con motivo"
-            onSave={(f) => save((tx) => closeLead(tx, c.id, f.reason))}
+            onSave={(f) => save(() => cmd("closeLead", c.id, f.reason))}
           >
             <Field label="Motivo" name="reason" required />
           </Form>
@@ -414,6 +416,14 @@ export function Directory() {
       <span>{c.km} km</span>
     </Row>
   );
+  const history = person
+    ? db.cases
+        .filter((c) => c.client.id === person.id)
+        .flatMap((c) => c.quotes.map((q) => ({ q, c })))
+        .sort(
+          (a, b) => b.q.date.localeCompare(a.q.date) || b.q.number - a.q.number,
+        )
+    : [];
   if (person)
     return (
       <>
@@ -426,13 +436,45 @@ export function Directory() {
           checked={person.contact}
           onChange={(e) => {
             const active = e.target.checked;
-            void save((tx) => {
-              tx.db.clients.find((a) => a.id === id)!.contact = active;
-            });
+            void save(() => cmd("consent", id, active));
           }}
         >
           Permitir avisos de mantenimiento
         </Check>
+        <h2>Cotizaciones ({history.length})</h2>
+        {db.cases
+          .filter((c) => c.client.id === person.id && c.draft)
+          .map((c) => (
+            <Row key={c.id} href={quote(c.id, "editar")}>
+              <b>Borrador</b>
+              <span>{carName(c)}</span>
+              <code>{c.id}</code>
+              <span>Seguir editando</span>
+            </Row>
+          ))}
+        {!history.length && (
+          <Empty>Esta ficha aún no tiene cotizaciones emitidas.</Empty>
+        )}
+        {history.map(({ q, c }) => (
+          <Row key={q.token} href={quote(c.id, String(q.number))}>
+            <div>
+              <b>{fmt(q.date)}</b>
+              <small>
+                {c.id} · V{q.number}
+              </small>
+            </div>
+            <div>
+              {carName(c)}
+              <small>{c.service.name}</small>
+            </div>
+            <div>
+              {q.number !== latest(c)?.number ? "Sustituida · " : ""}
+              {status(q)}
+              <small>Vigencia hasta {fmt(q.expires)}</small>
+            </div>
+            <strong>{money(q.total)}</strong>
+          </Row>
+        ))}
         <h2>Vehículos</h2>
         {db.cars.filter((c) => c.owner === id).map(carRow)}
         <CarForm owner={id} />
@@ -449,7 +491,7 @@ export function Directory() {
         </a>
         <Form
           submit="Actualizar lectura"
-          onSave={(f) => save((tx) => updateKm(tx, id, +f.km))}
+          onSave={(f) => save(() => cmd("updateKm", id, +f.km))}
         >
           <Field
             label="Kilometraje"
@@ -488,7 +530,7 @@ export function Directory() {
             submit="Crear cliente"
             onSave={(f) =>
               save(
-                (tx) => addClient(tx, { ...clientData(), ...f }),
+                () => cmd("addClient", { ...clientData(), ...f }),
                 (p) => go(panel("clientes/" + p.id)),
               )
             }
@@ -501,6 +543,8 @@ export function Directory() {
         </details>
       )}
       <div className="filters">{search}</div>
+      {!cars && <Prospects query={val("q")} />}
+      {!cars && <h2>Fichas de clientes</h2>}
       {!(cars ? vehicles : people).length && <Empty />}
       {cars
         ? vehicles.map(carRow)
@@ -526,7 +570,7 @@ function CarForm({ owner }: { owner?: string }) {
         submit="Crear vehículo"
         onSave={(f) =>
           save(
-            (tx) => addCar(tx, { ...carData(), ...f }),
+            () => cmd("addCar", { ...carData(), ...f }),
             (v) => go(panel("vehiculos/" + v.id)),
           )
         }
@@ -547,5 +591,33 @@ function CarForm({ owner }: { owner?: string }) {
         <Field label="Año" name="year" />
       </Form>
     </details>
+  );
+}
+
+function Prospects({ query }: { query: string }) {
+  const { db } = useApp();
+  const entries = db.cases.filter(
+    (c) =>
+      !c.client.id &&
+      !c.closed &&
+      match(query, c.client.name, c.client.phone, carName(c)),
+  );
+  if (!entries.length) return null;
+  return (
+    <>
+      <h2>Prospectos ({entries.length})</h2>
+      <p>
+        Abre la solicitud para confirmar la identidad o vincularla a una ficha
+        existente.
+      </p>
+      {entries.map((c) => (
+        <Row key={c.id} href={lead(c.id)}>
+          <b>{c.client.name || c.client.phone}</b>
+          <span>{carName(c)}</span>
+          <span>{fmt(c.created)}</span>
+          <code>{c.id}</code>
+        </Row>
+      ))}
+    </>
   );
 }

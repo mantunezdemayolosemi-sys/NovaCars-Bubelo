@@ -17,6 +17,7 @@ jobs:
       - run: node tests/storage.browser.mjs
         env:
           CHROMIUM_CHANNEL: chromium
+      - run: npm run test:server
       - run: npm run test:demo
         env:
           CHROMIUM_CHANNEL: chromium

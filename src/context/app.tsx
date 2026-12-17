@@ -6,39 +6,29 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  actors,
-  commit,
-  localRepository,
-  restore,
-  roles,
-  type DB,
-  type Tx,
-  type Role,
-  type Actor,
-} from "../services";
-import { now } from "../utils/core";
+import type { DB, Role, Action } from "../services";
+import { api, RequestError, type Staff } from "../services/api";
 export const go = (path: string) => {
   location.hash = path;
 };
-export const panel = (p = "") => "#/panel" + (p ? "/" + p : "");
+export const panel = (p = "") => "#/" + p;
 export const order = (id: string, tab = "") =>
   panel("ordenes/" + id + (tab ? "/" + tab : ""));
 export const quote = (id: string, version = "") =>
   panel("cotizaciones/" + id + (version ? "/" + version : ""));
 export const lead = (id: string) => panel("solicitudes/" + id);
 type Save = <T>(
-  action: (tx: Tx) => T,
+  action: () => Action<T>,
   after?: (v: T) => void,
   files?: Map<string, Blob>,
-  actor?: Actor,
   notice?: string,
 ) => Promise<boolean>;
 type State = {
   db: DB;
   role: Role;
   by: string;
-  select: (role: Role) => void;
+  team: Staff[];
+  setTeam: (people: Staff[]) => void;
   save: Save;
   reset: () => void;
   path: string[];
@@ -47,110 +37,161 @@ type State = {
 };
 const Context = createContext<State | null>(null);
 export const useApp = () => useContext(Context)!;
-export function Provider({ children }: { children: ReactNode }) {
+export function Provider({
+  children,
+  login,
+}: {
+  children: ReactNode;
+  login?: ReactNode;
+}) {
+  const admin = !!login;
   const [db, setDb] = useState<DB>(),
-    [role, setRole] = useState<Role>(
-      () =>
-        roles.find((r) => r === sessionStorage.getItem("profile")) || roles[0],
-    ),
+    [user, setUser] = useState<Staff>(),
+    [team, setTeam] = useState<Staff[]>([]),
     [hash, setHash] = useState(location.hash),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [pending, setPending] = useState(false);
-  const lock = useRef(false);
+    [pending, setPending] = useState(false),
+    [locked, lock] = useState(false);
+  const saving = useRef(false),
+    generation = useRef(0);
   const [route, query] = hash.replace(/^#\/?/, "").split("?");
-  const path = route.split("/"),
+  const path = admin ? ["panel", ...route.split("/")] : route.split("/"),
     params = new URLSearchParams(query);
-  const select = (r: Role) => {
-    sessionStorage.setItem("profile", r);
-    setRole(r);
-    go(panel());
-  };
-  function read() {
-    localRepository
-      .read()
-      .then(setDb)
-      .catch(() =>
-        setError(
-          "No se pudo abrir la base local. Habilita el almacenamiento del navegador y reintenta.",
-        ),
+  const token = !admin && path[0] === "cotizacion" ? path[1] || "missing" : "";
+  function clear() {
+    generation.current++;
+    lock(true);
+    setUser(undefined);
+    setDb(undefined);
+    setTeam([]);
+  }
+  async function read(force = false) {
+    if (saving.current && !force) return;
+    const seq = ++generation.current;
+    try {
+      const result = await api(
+        admin ? "staff/state" : token ? "quote" : "site",
+        { token },
       );
+      if (seq !== generation.current) return;
+      if (result.user) setUser(result.user);
+      if (result.team) setTeam(result.team);
+      if (
+        !db ||
+        !admin ||
+        db.revision !== result.db.revision ||
+        result.user?.id !== user?.id
+      )
+        setDb(result.db);
+    } catch (e) {
+      if (
+        seq === generation.current &&
+        !(e instanceof RequestError && e.status === 401)
+      )
+        setError("No se pudo conectar al servidor del taller.");
+    }
   }
   useEffect(() => {
-    read();
-    const onRoute = () => {
+    const navigate = () => {
       setHash(location.hash);
       setError("");
       window.scrollTo(0, 0);
     };
-    window.addEventListener("hashchange", onRoute);
-    return () => window.removeEventListener("hashchange", onRoute);
+    window.addEventListener("session-ended", clear);
+    window.addEventListener("hashchange", navigate);
+    return () => {
+      window.removeEventListener("session-ended", clear);
+      window.removeEventListener("hashchange", navigate);
+    };
   }, []);
   useEffect(() => {
+    if (locked) return;
+    if (!admin) setDb(undefined);
+    setNotice("");
+    void read(true);
+    return () => {
+      generation.current++;
+    };
+  }, [token, locked]);
+  useEffect(() => {
+    if (!db || locked || (!admin && !token)) return;
+    const refresh = () => {
+      if (!document.hidden) void read();
+    };
+    window.addEventListener("focus", refresh);
+    const timer = setInterval(refresh, 60000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      clearInterval(timer);
+    };
+  }, [db, token, locked]);
+  useEffect(() => {
     if (notice) {
-      const t = setTimeout(() => setNotice(""), 3100);
+      const t = setTimeout(() => setNotice(""), 3200);
       return () => clearTimeout(t);
     }
   }, [notice]);
   useEffect(() => {
     document.title =
-      (path[1] || path[0] || "Inicio") +
+      (admin ? path[1] || "Taller" : path[0] || "Inicio") +
       " · " +
       (db?.identity.name || "Bubelo");
     document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
   }, [route, db?.identity.name]);
+  if (locked) return <>{login}</>;
   if (!db)
     return (
       <div className="loading">
-        {error || "Abriendo la demo…"}
-        {error && <button onClick={read}>Reintentar</button>}
+        {error || "Abriendo Bubelo…"}
+        {error && <button onClick={() => read()}>Reintentar</button>}
       </div>
     );
-  const save: Save = async (
-    fn,
-    after,
-    files,
-    actor = role,
-    msg = "Cambios guardados",
-  ) => {
-    if (lock.current) return false;
-    lock.current = true;
+  const save: Save = async (fn, after, files, msg = "Cambios guardados") => {
+    if (saving.current) return false;
+    saving.current = true;
     setPending(true);
     setError("");
+    const seq = ++generation.current;
     try {
-      const { next, value } = await commit(
-        localRepository,
-        db,
-        actor,
-        fn,
+      const command = fn();
+      const endpoint = admin
+        ? "staff/execute"
+        : command.name === "register"
+          ? "request"
+          : command.name === "click"
+            ? "click"
+            : "decision";
+      const result = await api(
+        endpoint,
+        { ...command, revision: db.revision },
         files,
       );
-      setDb(next);
+      if (seq !== generation.current) return false;
+      if (result.db) setDb(result.db);
+      if (result.team) setTeam(result.team);
       setNotice(msg);
-      after?.(value);
+      after?.(result.value);
       return true;
     } catch (e) {
-      setError(
-        (e as Error).message + " Revisa los datos e inténtalo de nuevo.",
-      );
+      setError((e as Error).message);
       return false;
     } finally {
-      lock.current = false;
+      saving.current = false;
       setPending(false);
     }
   };
   async function reset() {
     if (
       !confirm(
-        "¿Restaurar los ejemplos y borrar todos los cambios y archivos de esta demo local?",
+        "¿Restaurar los ejemplos? Se eliminarán los registros y archivos de esta demo. Las cuentas se mantienen.",
       )
     )
       return;
     try {
-      const next = await restore(localRepository, { db: db!, role }, true);
-      setDb(next);
-      setNotice("Demo restaurada");
+      setDb((await api("staff/reset", { revision: db!.revision })).db);
       go(panel());
+      setNotice("Demo restaurada");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -160,9 +201,10 @@ export function Provider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         db,
-        role,
-        by: actors[role],
-        select,
+        role: user?.role || "Recepción",
+        by: user?.name || "",
+        team,
+        setTeam,
         save,
         reset,
         path,
@@ -180,7 +222,7 @@ export function Provider({ children }: { children: ReactNode }) {
         }
         aria-busy={pending}
       >
-        <div key={role + route}>{children}</div>
+        <div key={(user?.id || "public") + route}>{children}</div>
         {error ? (
           <button
             role="alert"
@@ -197,7 +239,4 @@ export function Provider({ children }: { children: ReactNode }) {
       </div>
     </Context.Provider>
   );
-}
-export function recordClick(tx: Tx) {
-  tx.db.clicks.push(now());
 }

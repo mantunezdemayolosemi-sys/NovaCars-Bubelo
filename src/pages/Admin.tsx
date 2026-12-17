@@ -1,12 +1,6 @@
+import { cmd } from "../services/commands";
 import { useState, useEffect } from "react";
-import {
-  configureDelivery,
-  configureIdentity,
-  configureServices,
-  reminderState,
-  recommend,
-  registrarAviso,
-} from "../services";
+import { reminderState } from "../services";
 import { today, fmt, uid } from "../utils/core";
 import { useApp, panel } from "../context/app";
 import {
@@ -29,8 +23,8 @@ export function Reminders() {
         <Form
           submit="Programar mantenimiento"
           onSave={(f) =>
-            save((tx) =>
-              recommend(tx, {
+            save(() =>
+              cmd("recommend", {
                 car: f.car,
                 service: f.service,
                 last: f.last,
@@ -111,7 +105,7 @@ export function Reminders() {
                       .replaceAll("{nombre}", p.name)
                       .replaceAll("{empresa}", db.identity.name)
                       .replaceAll("{vehiculo}", v.brand + " " + v.model)}
-                    confirm={(tx, msg) => registrarAviso(tx, r.id, msg)}
+                    confirm={(msg) => cmd("registrarAviso", r.id, msg)}
                   />
                 ) : (
                   <span>Avisos desactivados</span>
@@ -136,7 +130,15 @@ export function Settings() {
   }, []);
   return (
     <>
-      <Title>Configuración</Title>
+      <Title
+        actions={
+          <a className="btn" href={panel("personal")}>
+            Personal y permisos
+          </a>
+        }
+      >
+        Configuración
+      </Title>
       <section className="block stack">
         <h2>Identidad</h2>
         <div
@@ -190,7 +192,7 @@ export function Settings() {
         <div className="buttons">
           <button
             className="btn"
-            onClick={() => save((tx) => configureIdentity(tx, id))}
+            onClick={() => save(() => cmd("configureIdentity", id))}
           >
             Guardar identidad
           </button>
@@ -210,7 +212,7 @@ export function Settings() {
           checked={db.allowExceptions}
           onChange={(e) => {
             const enabled = e.target.checked;
-            void save((tx) => configureDelivery(tx, enabled));
+            void save(() => cmd("configureDelivery", enabled));
           }}
         >
           Habilitar excepciones con autorización administrativa
@@ -278,7 +280,7 @@ export function Settings() {
         </label>
         <button
           className="btn"
-          onClick={() => save((tx) => configureServices(tx, services, text))}
+          onClick={() => save(() => cmd("configureServices", services, text))}
         >
           Guardar plantillas
         </button>

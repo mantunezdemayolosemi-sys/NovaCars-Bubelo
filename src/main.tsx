@@ -8,16 +8,14 @@ import {
   Wallet,
   ChevronDown,
   Settings as Cog,
-  ArrowLeft,
   UserRound,
   Menu,
   X,
-  ArrowRight,
 } from "lucide-react";
-import { actors, canPay, canSell, roles } from "./services";
+import { canPay, canSell } from "./services";
 import { Provider, useApp, panel } from "./context/app";
 import { Brand, Missing } from "./components/UI";
-import { Public } from "./pages/Public";
+import { Account, Login, Team } from "./pages/Access";
 import { Dashboard } from "./pages/Dashboard";
 import { Reports } from "./pages/Reports";
 import { Leads, Directory } from "./pages/Sales";
@@ -32,12 +30,14 @@ import "./assets/switzer";
 import "./assets/app.css";
 import "./assets/panel.css";
 function App() {
-  const { role, path, select, by } = useApp(),
+  const { role, path, by } = useApp(),
     [open, toggle] = useState(false);
   const sell = canSell(role),
     admin = role === "Administración";
   const routes = [
     ["", "Inicio", Dashboard, true],
+    ["acceso", "Mi cuenta", Account, true],
+    ["personal", "Personal", Team, admin],
     ["solicitudes", "Solicitudes", Leads, sell],
     ["pendientes", "Pendientes", Leads, sell],
     ["cotizaciones", "Cotizaciones", QuoteList, sell],
@@ -64,32 +64,6 @@ function App() {
   );
   const active = (id: string) =>
     id === section ? ("page" as const) : undefined;
-  if (path[0] !== "panel") return <Public />;
-  if (section === "acceso")
-    return (
-      <main tabIndex={-1} className="wrap section narrow">
-        <Brand />
-        <h1>Acceso al panel</h1>
-        <p>Modo demostración · Perfiles simulados en este navegador.</p>
-        {roles.map((r, i) => (
-          <button className="record" key={r} onClick={() => select(r)}>
-            <b>{r}</b>
-            <span>
-              {
-                [
-                  "Gestión completa",
-                  "Atención y cotizaciones",
-                  "Evaluación y checklist",
-                  "Cobros y costos",
-                ][i]
-              }
-            </span>
-            <span>{actors[r]}</span>
-            <ArrowRight />
-          </button>
-        ))}
-      </main>
-    );
   return (
     <div className="panel">
       <aside
@@ -175,9 +149,9 @@ function App() {
                 Configuración
               </a>
             )}
-            <a href="#/">
-              <ArrowLeft />
-              Ir a la web
+            <a href={panel("acceso")}>
+              <UserRound />
+              Mi cuenta
             </a>
           </div>
         </nav>
@@ -212,7 +186,7 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <Provider>
+  <Provider login={<Login />}>
     <App />
   </Provider>,
 );

@@ -6,3 +6,5 @@ export * from "./admin";
 export * from "./storage";
 export * from "../data/demo";
 export * from "./followup";
+export * from "./commands";
+export { today, now } from "../utils/core";

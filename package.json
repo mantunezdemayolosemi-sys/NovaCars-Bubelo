@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "npm run dev",
-    "dev": "node scripts/font.mjs && vite",
+    "start": "npm run build && node server/start.mjs",
+    "dev": "npm start",
     "build": "node scripts/font.mjs && tsc --noEmit && vite build && node scripts/package.mjs",
     "test": "vitest run",
     "check": "npm test && npm run build",
@@ -13,8 +13,9 @@
     "test:browser": "npm run build && node tests/storage.browser.mjs",
     "propuesta": "node docs/propuestas/v2/build.mjs",
     "test:propuesta": "npm run propuesta && node docs/propuestas/v2/verify.mjs",
-    "preview": "vite preview",
-    "test:demo": "node tests/demo.browser.mjs"
+    "preview": "node server/start.mjs",
+    "test:demo": "node tests/demo.browser.mjs",
+    "test:server": "node tests/server.mjs"
   },
   "dependencies": {
     "@fontsource-variable/saira": "^5.3.1",

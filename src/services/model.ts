@@ -100,6 +100,8 @@ export type Quote = Draft & {
   initial: boolean;
 };
 export type Evidence = {
+  note?: string;
+  removed?: boolean;
   id: string;
   name: string;
   mime: string;
@@ -174,6 +176,7 @@ export type Authorization = {
   at: string;
 };
 export type Order = {
+  techId?: number;
   authorization?: Authorization;
   id: string;
   stage: Stage;
@@ -251,7 +254,7 @@ export type DB = {
   clicks: string[];
 };
 export type Actor = Role | "Visitante" | "Cliente";
-export type Tx = { db: DB; role: Actor };
+export type Tx = { db: DB; role: Actor; by?: string; userId?: number };
 export const canSell = (r: Actor) =>
   r === "Administración" || r === "Recepción";
 export const canPay = (r: Actor) => r === "Administración" || r === "Caja";
@@ -259,9 +262,13 @@ export const canWork = (r: Actor) => r === "Administración" || r === "Técnico"
 export function isJob(c: Case): c is Job {
   return !!c.order;
 }
-export const jobs = (db: DB, r: Actor) =>
+export const jobs = (db: DB, r: Actor, userId?: number) =>
   db.cases
     .filter(isJob)
     .filter((c) =>
-      r === "Técnico" ? c.order.tech === actors[r] : canSell(r) || canPay(r),
+      r === "Técnico"
+        ? userId
+          ? c.order.techId === userId
+          : !!c.order.techId || c.order.tech === actors[r]
+        : canSell(r) || canPay(r),
     );

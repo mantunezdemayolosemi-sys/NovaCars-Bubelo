@@ -1,14 +1,7 @@
+import { Annual } from "../components/Annual";
+import { cmd } from "../services/commands";
 import { useState } from "react";
-import {
-  methods,
-  jobs,
-  report,
-  conversion,
-  registrarPago,
-  job,
-  log,
-  type Job,
-} from "../services";
+import { methods, jobs, report, conversion, type Job } from "../services";
 import { useApp, order, panel } from "../context/app";
 import {
   today,
@@ -82,8 +75,8 @@ export function Payments({ c }: { c: Job }) {
               submit={cost ? "Guardar costo" : "Registrar cobro"}
               onSave={(f) =>
                 save(
-                  (tx) =>
-                    registrarPago(tx, c.id, {
+                  () =>
+                    cmd("registrarPago", c.id, {
                       id: key,
                       amount: cents(f.amount),
                       method: f.method,
@@ -134,11 +127,7 @@ export function Payments({ c }: { c: Job }) {
         checked={o.costsComplete}
         onChange={(e) => {
           const v = e.target.checked;
-          void save((tx) => {
-            const a = job(tx, c.id, "cash");
-            a.order.costsComplete = v;
-            log(a, tx.role, v ? "Costos completos" : "Costos por completar");
-          });
+          void save(() => cmd("costs", c.id, v));
         }}
       >
         Todos los costos están registrados
@@ -166,8 +155,8 @@ export function Payments({ c }: { c: Job }) {
                 <Form
                   submit="Anular registro"
                   onSave={(f) =>
-                    save((tx) =>
-                      registrarPago(tx, c.id, {
+                    save(() =>
+                      cmd("registrarPago", c.id, {
                         id: uid(),
                         by,
                         ref: f.ref,
@@ -226,7 +215,9 @@ function PaymentPicker() {
 }
 export function Reports() {
   const { db, role, path } = useApp(),
-    [start, from] = useState(today(-29)),
+    [start, from] = useState(
+      path[1] === "reportes" ? today().slice(0, 4) + "-01-01" : today(-29),
+    ),
     [end, to] = useState(today()),
     [service, choose] = useState("");
   if (path[1] === "cobros" && path[2] === "registrar") return <PaymentPicker />;
@@ -248,6 +239,17 @@ export function Reports() {
       >
         {full ? "Reportes" : "Cobros y costos"}
       </Title>
+      {full && (
+        <Annual
+          start={start}
+          end={end}
+          service={service}
+          range={(a, b) => {
+            from(a);
+            to(b);
+          }}
+        />
+      )}
       <div className="filters">
         <Field
           label="Desde"
@@ -256,6 +258,7 @@ export function Reports() {
           onChange={(e) => from(e.target.value)}
         />
         <Field
+          max={today()}
           label="Hasta"
           type="date"
           value={end}
@@ -277,12 +280,29 @@ export function Reports() {
         <Empty>Revisa las fechas del período.</Empty>
       ) : (
         <>
-          <div className="stats">
+          <div className="stats finance">
             {[
-              ["Aprobado", data.total, "approved"],
-              ["Cobrado", data.received, "payments"],
-              ["Saldo al corte", data.pending, "balances"],
-            ].map(([name, value, id]) => (
+              [
+                "Trabajos aprobados",
+                data.total,
+                "approved",
+                "Importe final autorizado por los clientes en estas fechas, aunque todavía no hayan pagado.",
+              ],
+              [
+                "Pagos recibidos",
+                data.received,
+                "payments",
+                "Dinero que entró en estas fechas, incluidos los pagos de órdenes anteriores y sus correcciones.",
+              ],
+              [
+                "Deuda pendiente",
+                data.pending,
+                "balances",
+                "Lo que aún debían los clientes el " +
+                  fmt(end).trim() +
+                  ", incluso por trabajos anteriores.",
+              ],
+            ].map(([name, value, id, explanation]) => (
               <button
                 key={id}
                 onClick={() =>
@@ -291,9 +311,14 @@ export function Reports() {
               >
                 {name}
                 <strong>{money(+value)}</strong>
+                <small>{explanation}</small>
               </button>
             ))}
           </div>
+          <p>
+            La deuda incluye saldos anteriores. No siempre equivale a lo
+            aprobado menos lo recibido en estas fechas.
+          </p>
           <h2 id="balances">Saldos por cliente</h2>
           <p>Abre una orden para registrar el cobro.</p>
           {!data.balances.length && <Empty />}
@@ -330,29 +355,23 @@ export function Reports() {
           ))}
           {full && (
             <>
-              <div className="split">
-                {[data.monthly, data.byService].map((list, i) => (
-                  <section key={i}>
-                    <h2>{i ? "Cobros por servicio" : "Evolución mensual"}</h2>
-                    {list.map(([k, v]) => (
-                      <div className="bar" key={k}>
-                        {k}
-                        <div>
-                          <i
-                            style={{
-                              width:
-                                (100 * v) /
-                                  Math.max(1, ...list.map((a) => a[1])) +
-                                "%",
-                            }}
-                          />
-                        </div>
-                        <b>{money(v)}</b>
-                      </div>
-                    ))}
-                  </section>
-                ))}
-              </div>
+              <h2>Cobros por servicio</h2>
+              {data.byService.map(([k, v]) => (
+                <div className="bar" key={k}>
+                  {k}
+                  <div>
+                    <i
+                      style={{
+                        width:
+                          (100 * v) /
+                            Math.max(1, ...data.byService.map((t) => t[1])) +
+                          "%",
+                      }}
+                    />
+                  </div>
+                  <b>{money(v)}</b>
+                </div>
+              ))}
               <h2>Margen directo · {data.vehicles} vehículos entregados</h2>
               {data.margins.map((m) => (
                 <Row key={m.id} href={order(m.id, "cobros")}>

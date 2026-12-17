@@ -1,67 +1,63 @@
 # Importaciones Bubelo S.A.C.
 
-Demo navegable de atención automotriz en español, con React, TypeScript y Vite. Usa exclusivamente datos de prueba. El acceso al panel abre Administración para facilitar el recorrido. El menú de perfil permite cambiar el rol.
+Demo local de un taller automotriz en Lima. Los visitantes solicitan una cotización sin registrarse y reciben un enlace privado para revisarla. El personal opera desde un panel independiente. Ambas aplicaciones comparten una API de Node.js y una base SQLite.
 
-[Inicio](docs/demo/inicio.jpg) · [Inicio móvil](docs/demo/inicio-movil.jpg) · [Panel](docs/demo/panel.jpg) · [Panel móvil](docs/demo/panel-movil.jpg) · [Cotización](docs/demo/cotizacion.jpg) · [Checklist](docs/demo/checklist.jpg)
+[Portada](docs/demo/inicio.jpg) · [Web móvil](docs/demo/inicio-movil.jpg) · [Panel](docs/demo/panel.jpg) · [Panel móvil](docs/demo/panel-movil.jpg) · [Cotización](docs/demo/cotizacion.jpg) · [Checklist](docs/demo/checklist.jpg) · [Fotos](docs/demo/fotos.jpg) · [Carpeta](docs/demo/carpeta.jpg) · [Reportes](docs/demo/reportes.jpg)
 
-## Abrir la aplicación
+## Arranque local
 
-Con Node.js 22.12 o posterior de la rama 22 y npm, ejecuta desde la raíz del repositorio lo siguiente.
+Usa Node.js 22.13 o posterior de la rama 22 y npm. Ejecuta en la raíz del repositorio.
 
 ```sh
 npm ci
-npm run build
+npm start
 ```
 
-Abre **Bubelo.html** en Chrome para ver la web o **Panel.html** para acceder directamente al taller. Mantén ambos archivos juntos. La compilación genera este archivo portátil en la raíz, el sitio en `dist/` y un módulo de prueba en `dist/bubelo.js`. El HTML funciona sin servidor. Durante la primera compilación se intenta descargar Switzer desde Fontshare. Si esa descarga falla, se utiliza la fuente local IBM Plex Sans.
+- [Web comercial](http://localhost:4173/) para clientes y visitantes.
+- [Panel del taller](http://localhost:4173/admin) para personal autorizado. En la primera ejecución, abre `~/.local/share/bubelo-demo/Acceso.txt` en tu equipo. Usa el usuario `admin` y la contraseña generada. Cámbiala en **Mi cuenta**. Al hacerlo, se elimina el archivo y se cierran las sesiones de esa cuenta.
+- Deja el servidor encendido durante la prueba. Si ya compilaste y el código sigue igual, puedes volver a arrancar con `npm run preview`. Los archivos generados `Bubelo.html` y `Panel.html` son accesos directos al servidor local. En macOS también puedes abrir `Iniciar.command`.
 
-Para desarrollo usa `npm run dev` o `npm start`. Para revisar la compilación utiliza `npm run preview`. Los datos de un archivo local, el servidor de desarrollo y el de previsualización pueden pertenecer a orígenes distintos. Repite el recorrido en el mismo navegador y origen. Usa una sola pestaña para escribir.
+El servidor crea la base `taller.sqlite` en el mismo directorio privado del acceso inicial. Usa datos ficticios. Las fichas de la versión anterior permanecen en el navegador y se inicia una base independiente. Restaurar los ejemplos desde Configuración reemplaza los registros y las evidencias de la demo compartida. Las cuentas de personal se conservan.
 
-## Cómo usar el panel
+## Recorrido del panel
 
-En **Inicio** busca por placa, cliente o número de orden. También puedes registrar una solicitud, preparar una cotización, abrir el checklist o registrar un cobro. **Por atender** reúne los avisos. Despliega **Resumen del taller** para ver los importes, las cotizaciones por aprobar y las órdenes recientes.
+En **Inicio** busca por placa, nombre o código de orden. En celular abre **Menú**. Cada orden indica el siguiente paso y permite cambiar de sección.
 
-Abre un grupo del menú para ver sus opciones. En celular toca **Menú**. Dentro de una orden, usa el botón que propone la próxima tarea o elige otra opción en **Sección de la orden**. Las opciones dependen del perfil.
-
-## Dónde encontrar cada función
-
-| Pantalla | Ruta o acceso |
+| Necesidad | Dónde encontrarla |
 | --- | --- |
-| Web pública | `#/`, `#/servicios`, `#/como-trabajamos`, `#/evaluacion` |
-| Panel y perfil | `#/panel`, `#/panel/acceso` |
-| Atención → Solicitudes y Pendientes | `#/panel/solicitudes`, `#/panel/pendientes` |
-| Clientes → Lista de clientes y Vehículos | `#/panel/clientes`, `#/panel/vehiculos` |
-| Plantilla de cotización | Inicio → Preparar una cotización o `#/panel/cotizaciones/nueva` |
-| PDF y decisión del cliente | Atención → Cotizaciones → abrir versión → Imprimir o guardar PDF / Vista del cliente |
-| Recepción y pruebas | Taller → Órdenes → OS-0002 → Recibir el vehículo. Taller → Checklist → Evaluación de 9 puntos → OS-0003 |
-| Tareas y revisión final | Inicio → Abrir el checklist → OS-0006. OS-0007 está en control de calidad |
-| Pagos y costos | Caja → Cobros y costos → abrir orden. OS-0008 conserva una deuda histórica vencida de S/ 400 |
-| Reportes y posventa | Caja → Reportes, Clientes → Recordatorios y ficha de orden entregada |
-| Identidad, entrega, servicios y tareas | Configuración |
-| Reiniciar | Configuración → Restaurar datos de demostración. La confirmación borra cambios y evidencia local |
+| Atender una consulta | Atención → Solicitudes. La web crea la ficha de prospecto y Recepción verifica los datos antes de vincular al cliente y su vehículo. |
+| Cotizar e imprimir | Inicio → Preparar una cotización. Tras emitirla, usa **Copiar enlace privado** o la opción de impresión y PDF. |
+| Consultar el historial | Atención → Cotizaciones → Carpetas por cliente → Ana Bravo. Incluye fecha, vigencia, vehículo, importe, estado y versiones anteriores. |
+| Recibir un vehículo | Taller → Órdenes → OS-0002. Registra estado, pertenencias, fotos y una anotación por imagen. |
+| Ver o añadir fotos | Taller → Órdenes → OS-0006 → Fotos y anotaciones. Las imágenes de recepción y diagnóstico caducan 24 horas después de la entrega registrada, en hora de Lima. Las notas y los PDF permanecen. |
+| Revisar el trabajo | Inicio → Abrir el checklist → OS-0006. OS-0007 está en control de calidad. |
+| Cobrar y revisar deudas | Caja → Cobros y costos. OS-0008 tiene una deuda vencida de S/ 400. |
+| Ver la evolución | Caja → Reportes. Elige año e indicador, toca una barra para consultar un mes o usa **Ver año completo**. |
+| Administrar accesos | Configuración → Personal y permisos. Solo el administrador principal puede crear o desactivar cuentas, cambiar el perfil o restablecer una contraseña. |
+| Personalizar | Configuración permite ajustar identidad, servicios, tareas y política de entrega. |
 
-Consulta el [guion de prueba](docs/verificacion.md) y las [decisiones de diseño y créditos](docs/diseno.md). Las propuestas anteriores se conservan en `docs/propuestas`. El comando `npm run propuesta` reconstruye la antigua maqueta de solo lectura como `Bubelo-v2.html`.
+**Trabajos aprobados** suma los importes finales autorizados en el período. **Pagos recibidos** suma el dinero cobrado en esas fechas, incluidas correcciones y pagos de órdenes anteriores. **Deuda pendiente** muestra lo que falta cobrar al cierre, incluidas deudas previas. Los saldos de cada mes no se suman para obtener la deuda anual.
 
-## Perfiles y reglas
+La entrega exige pago completo. Si Administración habilita excepciones, cada salida con deuda requiere su autorización, motivo, importe pendiente, fecha de compromiso y responsable. Cambiar el saldo antes de entregar invalida esa autorización. El saldo queda visible y se genera una alerta cuando vence.
 
-Administración puede recorrer toda la demo, editar las plantillas, autorizar excepciones y corregir cobros con motivo. Recepción atiende solicitudes, coordina el recojo, emite cotizaciones y registra entregas. Técnico consulta las órdenes asignadas y documenta las pruebas y el trabajo. Caja registra pagos externos y costos.
+## Acceso y conservación
 
-El importe inicial aceptado permite abrir la orden. El diagnóstico cierra con ratificación o revisión. Una selección parcial requiere revisar las dependencias y aprobar una versión nueva. Solo una versión final autorizada genera saldo. La entrega exige pago completo por defecto. Cada excepción requiere habilitación, autorización de Administración, motivo, saldo vigente y fecha de compromiso. Si el importe cambia antes de entregar, hay que autorizarlo otra vez.
+- Un enlace corresponde a una sola versión y permite decidir una vez. Es válido hasta el final de su fecha de vigencia en Lima o hasta que se sustituya la versión. Compártelo únicamente con su destinatario. La demo local solo funciona en el equipo que ejecuta el servidor.
+- El servidor valida sesión y rol. Recepción gestiona clientes, cotizaciones y entregas. Técnico trabaja sobre órdenes asignadas. Caja registra pagos y costos. Las sesiones duran ocho horas. Editar un acceso revoca sus sesiones.
+- Se admiten hasta ocho fotos de recepción y ocho archivos de diagnóstico por orden, de hasta 5 MB cada uno. El servidor revisa el vencimiento al iniciar, al atender consultas de evidencia y cada minuto. Si el equipo estuvo apagado, la eliminación pendiente se realiza al arrancar.
+- WhatsApp y cobros se simulan. Antes de usar datos reales hacen falta alojamiento, HTTPS, configuración del proxy, respaldo y revisión de permisos y conservación. Consulta [.env.example](.env.example). Para un subdominio administrativo, sirve la entrada de `/admin` en su raíz y limita `/api/staff/` a ese host. La web comercial y sus enlaces deben apuntar al dominio público. Conserva el origen del navegador y dirige el proxy al host local del servidor.
 
-## Verificación
+## Código y pruebas
+
+`src/site.tsx` y `src/main.tsx` son las entradas pública e interna. `src/pages`, `src/components`, `src/context` y `src/assets` contienen vistas, navegación y diseño. `src/services` y `src/utils` reúnen reglas compartidas, fechas de Lima y dinero en céntimos. `server` administra autenticación, permisos, SQLite, archivos y ejemplos. `scripts` genera la aplicación. `tests` y `.github/workflows` contienen las verificaciones.
 
 ```sh
 npm run check
 node tests/storage.browser.mjs
+npm run test:server
 npm run test:demo
 ```
 
-`check` ejecuta Vitest, el análisis de tipos y la compilación. Las pruebas de navegador utilizan Playwright y Chrome en contextos temporales. Como alternativa, instala Chromium con `npx playwright install chromium` y define `CHROMIUM_CHANNEL=chromium`. GitHub Actions ejecuta ambos grupos de pruebas. `npm run format` aplica Prettier.
+El primer comando prueba las reglas, verifica los tipos y compila. Los recorridos de API y navegador crean bases temporales. Playwright usa Chrome o Chromium si se instala con `npx playwright install chromium` y se define `CHROMIUM_CHANNEL=chromium`. La prueba de IndexedDB comprueba el módulo heredado de persistencia.
 
-## Organización y límites
-
-- `src/pages` reúne las vistas públicas, el panel y los flujos por orden. `src/components` contiene componentes compartidos y la escena 3D.
-- `src/context` coordina sesión, navegación y confirmación de escrituras. `src/services` contiene reglas, permisos, reportes y persistencia. `src/data` incluye ejemplos y zonas del croquis. `src/utils` calcula importes en céntimos y fechas de Lima.
-- `src/assets` contiene recursos gráficos y estilos. `scripts` genera la versión portátil. `tests` y `.github/workflows` comprueban el proyecto.
-
-IndexedDB guarda los datos y archivos juntos. El control de revisiones rechaza escrituras desactualizadas. Los perfiles, los enlaces de cliente y WhatsApp son simulaciones locales. No hay autenticación real, acceso entre dispositivos, envío de mensajes, respaldo remoto ni procesamiento de dinero. Para producción hacen falta un servidor que aplique permisos y vigencias, almacenamiento privado y copias verificadas.
+Consulta el [guion de verificación](docs/verificacion.md) y las [decisiones de diseño y créditos](docs/diseno.md). Las propuestas visuales originales se conservan en `docs/propuestas`.

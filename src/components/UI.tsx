@@ -1,3 +1,4 @@
+import { cmd } from "../services/commands";
 import {
   useState,
   useRef,
@@ -6,8 +7,8 @@ import {
   type ComponentProps,
 } from "react";
 import { ArrowLeft, ChevronRight, Copy, MessageCircle, X } from "lucide-react";
-import { useApp, panel, recordClick } from "../context/app";
-import type { Event, Identity, Tx } from "../services";
+import { useApp, panel } from "../context/app";
+import type { Event, Identity, Action } from "../services";
 import { fmt } from "../utils/core";
 export function Brand({
   identity,
@@ -311,7 +312,7 @@ export function Chat({
 }: {
   text: string;
   title?: string;
-  confirm?: (tx: Tx, message: string) => void;
+  confirm?: (message: string) => Action;
   publicChat?: boolean;
   disabled?: boolean;
 }) {
@@ -329,7 +330,7 @@ export function Chat({
           set(text + (publicChat ? "" : "\n\n" + db.identity.name));
           ref.current?.showModal();
           if (publicChat)
-            void save(recordClick, undefined, undefined, "Visitante", "");
+            void save(() => cmd("click"), undefined, undefined, "");
         }}
       >
         <MessageCircle />
@@ -374,7 +375,7 @@ export function Chat({
                 onClick={async () =>
                   setFailed(
                     !(await save(
-                      (tx) => confirm(tx, content),
+                      () => confirm(content),
                       () => ref.current?.close(),
                     )),
                   )

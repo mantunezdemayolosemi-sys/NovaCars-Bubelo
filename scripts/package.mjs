@@ -1,9 +1,6 @@
 import { build } from "vite";
 import { readFile, writeFile } from "node:fs/promises";
 const read = (p) => readFile(p, "utf8");
-let page = await read("dist/index.html");
-const js = await read("dist/" + page.match(/src="\.\/([^"]+\.js)"/)[1]);
-const css = await read("dist/" + page.match(/href="\.\/([^"]+\.css)"/)[1]);
 const licenses = await Promise.all(
   [
     "three",
@@ -19,26 +16,7 @@ const licenses = await Promise.all(
   ),
 );
 licenses.push(await read("docs/propuestas/v2/draco-LICENSE.txt"));
-page = page
-  .replace(/<script[^>]*src="[^"]+\.js"[^>]*><\/script>/, "")
-  .replace(/<link[^>]*\.css"[^>]*>/, () => "<style>" + css + "</style>")
-  .replace(
-    "</body>",
-    () =>
-      '<script type="text/plain" id="licenses">' +
-      licenses.join("\n") +
-      '</script><script type="module">' +
-      js.replaceAll("</script", "<\\/script") +
-      "</script></body>",
-  );
-await writeFile("Bubelo.html", page);
-await writeFile(
-  "Panel.html",
-  `<!doctype html>
-<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url=./Bubelo.html#/panel">
-<title>Panel del taller</title><a href="./Bubelo.html#/panel">Abrir el panel del taller</a></html>`,
-);
+await writeFile("dist/licenses.txt", licenses.join("\n\n"));
 await build({
   configFile: false,
   build: {
@@ -50,3 +28,15 @@ await build({
     },
   },
 });
+
+// Los accesos del escritorio local abren el servidor. No incluyen registros ni secretos.
+for (const [name, route] of [
+  ["Bubelo", "/"],
+  ["Panel", "/admin"],
+]) {
+  const url = "http://localhost:" + Number(process.env.PORT || 4173) + route;
+  await writeFile(
+    name + ".html",
+    `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=${url}"><title>${name}</title><a href="${url}">Abrir ${name}</a></html>`,
+  );
+}

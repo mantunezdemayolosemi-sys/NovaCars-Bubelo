@@ -42,7 +42,7 @@ export function job(
         : access === "cash"
           ? canPay(tx.role)
           : canWork(tx.role) || canSell(tx.role);
-  const c = jobs(tx.db, tx.role).find((a) => a.id === id);
+  const c = jobs(tx.db, tx.role, tx.userId).find((a) => a.id === id);
   check(ok && c, "Perfil sin acceso a esta operación.");
   return c;
 }
@@ -295,7 +295,7 @@ export function authorizeDelivery(
     reason: reason.trim(),
     amount: balance(c),
     due,
-    by: actors["Administración"],
+    by: tx.by || actors["Administración"],
     at: now(),
   };
   log(

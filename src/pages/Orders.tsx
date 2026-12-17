@@ -1,5 +1,6 @@
+import { cmd } from "../services/commands";
 import { useState } from "react";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Camera, Plus } from "lucide-react";
 import {
   canSell,
   canWork,
@@ -7,13 +8,6 @@ import {
   jobs,
   stages,
   task,
-  tasks,
-  quality,
-  authorizeDelivery,
-  deliver,
-  cambiarEstado,
-  claim,
-  revisit,
   type Role,
   type Job,
 } from "../services";
@@ -33,7 +27,6 @@ import {
   Filters,
 } from "../components/UI";
 import {
-  check,
   today,
   now,
   fmt,
@@ -44,7 +37,7 @@ import {
   match,
   money,
 } from "../utils/core";
-import { Reception, Evaluation, Delay } from "./Reception";
+import { Photos, Reception, Evaluation, Delay } from "./Reception";
 import { Versions } from "./Quotes";
 import { Payments } from "./Reports";
 function nextStep(c: Job, role: Role) {
@@ -266,7 +259,7 @@ export function Orders() {
   );
 }
 function Detail({ c }: { c: Job }) {
-  const { role, path, save } = useApp(),
+  const { role, path, save, team } = useApp(),
     o = c.order,
     id = o.id,
     tab = path[3] || "resumen";
@@ -276,6 +269,7 @@ function Detail({ c }: { c: Job }) {
       ? []
       : [
           ["recepcion", "Recepción"],
+          ["fotos", "Fotos y anotaciones"],
           ["evaluacion", "Evaluación"],
         ]),
     ...(canSell(role) ? [["cotizaciones", "Cotizaciones"]] : []),
@@ -332,8 +326,49 @@ function Detail({ c }: { c: Job }) {
           </a>
         )}
       </div>
+      {tab === "fotos" && <Photos c={c} />}
       {tab === "resumen" && (
         <>
+          {role !== "Caja" && (
+            <a className="photo-link" href={order(id, "fotos")}>
+              <Camera />
+              Fotos y anotaciones <ArrowRight />
+            </a>
+          )}
+          {role === "Administración" && !o.delivery && (
+            <details className="assign">
+              <summary>Asignar técnico</summary>
+              {team.some((t) => t.enabled && t.role === "Técnico") ? (
+                <Form
+                  submit="Asignar"
+                  onSave={(f) =>
+                    save(() => ({
+                      name: "assign",
+                      args: [c.id, Number(f.tech)],
+                    }))
+                  }
+                >
+                  <label>
+                    Técnico responsable
+                    <select name="tech" required defaultValue={o.techId || ""}>
+                      <option value="">Seleccionar</option>
+                      {team
+                        .filter((t) => t.enabled && t.role === "Técnico")
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} · {t.username}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </Form>
+              ) : (
+                <a className="link" href={panel("personal")}>
+                  Crear una cuenta de técnico
+                </a>
+              )}
+            </details>
+          )}
           <div className="facts">
             <div>
               Responsable<b>{o.tech}</b>
@@ -388,7 +423,7 @@ function Detail({ c }: { c: Job }) {
                 submit={o.receipt ? "Coordinar devolución" : "Cancelar orden"}
                 onSave={(f) =>
                   save(
-                    (tx) => cambiarEstado(tx, c.id, "Cancelada", f.reason),
+                    () => cmd("cambiarEstado", c.id, "Cancelada", f.reason),
                     () => go(order(id, o.receipt ? "entrega" : "")),
                   )
                 }
@@ -433,7 +468,7 @@ function Work({ c }: { c: Job }) {
         <Form
           wide
           onSave={(_, btn) =>
-            save((tx) => tasks(tx, c.id, list, btn === "review"))
+            save(() => cmd("tasks", c.id, list, btn === "review"))
           }
         >
           {list.map((t, i) => {
@@ -522,13 +557,8 @@ function Work({ c }: { c: Job }) {
           <Form
             onSave={(f, btn) =>
               save(
-                (tx) => {
-                  check(
-                    btn === "issue" ? f.issue.trim() : !f.issue.trim(),
-                    "Para devolver a trabajo indica la observación. Para entregar resuelve primero los pendientes.",
-                  );
-                  quality(tx, c.id, f.by, f.notes, f.issue);
-                },
+                () =>
+                  cmd("quality", c.id, f.by, f.notes, f.issue, btn === "issue"),
                 () => go(order(o.id, btn === "issue" ? "trabajo" : "entrega")),
               )
             }
@@ -636,7 +666,9 @@ function Delivery({ c }: { c: Job }) {
                   <Form
                     submit="Autorizar entrega con saldo"
                     onSave={(f) =>
-                      save((tx) => authorizeDelivery(tx, c.id, f.reason, f.due))
+                      save(() =>
+                        cmd("authorizeDelivery", c.id, f.reason, f.due),
+                      )
                     }
                   >
                     <Field label="Motivo" name="reason" required />
@@ -654,9 +686,9 @@ function Delivery({ c }: { c: Job }) {
             <Form
               submit={ret ? "Registrar devolución" : "Confirmar entrega"}
               onSave={(f) =>
-                save((tx) =>
-                  deliver(
-                    tx,
+                save(() =>
+                  cmd(
+                    "deliver",
                     c.id,
                     { date: f.date, by: f.by, feedback: f.feedback },
                     !!f.keys,
@@ -701,7 +733,7 @@ function Aftercare({ c }: { c: Job }) {
           <p>{c.claim}</p>
           <Form
             submit={c.claim ? "Resolver incidencia" : "Registrar incidencia"}
-            onSave={(f) => save((tx) => claim(tx, c.id, f.text, !!c.claim))}
+            onSave={(f) => save(() => cmd("claim", c.id, f.text, !!c.claim))}
           >
             <Field
               label={c.claim ? "Resolución" : "Incidencia"}
@@ -715,9 +747,9 @@ function Aftercare({ c }: { c: Job }) {
         submit="Iniciar nueva atención"
         onSave={(f) =>
           save(
-            (tx) =>
-              revisit(
-                tx,
+            () =>
+              cmd(
+                "revisit",
                 c.id,
                 f.reason,
                 db.services.find((s) => s.name === f.service)!,

@@ -1,18 +1,14 @@
+import { publicUrl } from "../services/api";
+import { cmd } from "../services/commands";
 import { useState, useRef } from "react";
-import { FileText, Plus, Printer, Trash2 } from "lucide-react";
+import { FolderOpen, FileText, Plus, Printer, Trash2 } from "lucide-react";
 import {
   type Case,
   type Quote,
   type Decision,
   type Draft,
   draft,
-  emitirCotizacion,
   item,
-  registrarAprobacion,
-  sales,
-  log,
-  crearOrden,
-  resumeScope,
 } from "../services";
 import {
   carName,
@@ -88,6 +84,7 @@ export function QuoteList() {
       <Editor c={current} choices={ready} />
     );
   }
+  const folders = path[1] === "cotizaciones" && val("vista") === "clientes";
   const rows = db.cases
     .filter((c) => c.draft || c.quotes.length)
     .filter(
@@ -100,51 +97,87 @@ export function QuoteList() {
     <>
       <Title
         actions={
-          <a className="btn" href={quote("nueva")}>
-            <FileText />
-            Abrir plantilla
-          </a>
+          <>
+            <a
+              className="link"
+              href={panel(
+                folders ? "cotizaciones" : "cotizaciones?vista=clientes",
+              )}
+            >
+              <FolderOpen />
+              {folders ? "Ver por solicitud" : "Carpetas por cliente"}
+            </a>
+            <a className="btn" href={quote("nueva")}>
+              <FileText />
+              Abrir plantilla
+            </a>
+          </>
         }
       >
-        Cotizaciones
+        {folders ? "Carpetas por cliente" : "Cotizaciones"}
       </Title>
       <div className="filters">
         {search}
-        {filter("estado", "Estado", [
-          "Borrador",
-          "Emitida",
-          "Enviada",
-          "Aprobada",
-          "Rechazada",
-          "Pendiente de revisión",
-          "Cambios solicitados",
-          "Vencida",
-        ])}
+        {!folders &&
+          filter("estado", "Estado", [
+            "Borrador",
+            "Emitida",
+            "Enviada",
+            "Aprobada",
+            "Rechazada",
+            "Pendiente de revisión",
+            "Cambios solicitados",
+            "Vencida",
+          ])}
       </div>
       {!rows.length && <Empty />}
-      {rows.map((c) => (
-        <Row key={c.id} href={quote(c.id, c.draft ? "editar" : "")}>
-          <div>
-            <code>{c.id}</code>
-            <small>{c.order?.id || "Inicial"}</small>
-          </div>
-          <div>
-            <b>{c.client.name}</b>
-            <small>{carName(c)}</small>
-          </div>
-          <div>
-            <Badge>{c.draft ? "Borrador" : status(latest(c))}</Badge>
-            <small>
-              {c.quotes.length === 1
-                ? "1 versión"
-                : c.quotes.length + " versiones"}
-            </small>
-          </div>
-          <strong>
-            {money(c.draft ? totals(c.draft).total : latest(c)!.total)}
-          </strong>
-        </Row>
-      ))}
+      {folders
+        ? [...new Set(rows.map((c) => c.client.id))].map((id) => {
+            const cases = db.cases.filter((c) => c.client.id === id);
+            const versions = cases.flatMap((c) => c.quotes);
+            const date = versions
+              .map((q) => q.date)
+              .sort()
+              .at(-1);
+            return (
+              <Row key={id} href={panel("clientes/" + id)}>
+                <b>
+                  <FolderOpen /> {cases[0].client.name}
+                </b>
+                <span>{cases[0].client.phone}</span>
+                <span>
+                  {versions.length === 1
+                    ? "1 cotización"
+                    : versions.length + " cotizaciones"}
+                </span>
+                <span>{date ? fmt(date) : "Borrador"}</span>
+              </Row>
+            );
+          })
+        : rows.map((c) => (
+            <Row key={c.id} href={quote(c.id, c.draft ? "editar" : "")}>
+              <div>
+                <code>{c.id}</code>
+                <small>{c.order?.id || "Inicial"}</small>
+              </div>
+              <div>
+                <b>{c.client.name}</b>
+                <small>{carName(c)}</small>
+                <small>{fmt(latest(c)?.date || c.created)}</small>
+              </div>
+              <div>
+                <Badge>{c.draft ? "Borrador" : status(latest(c))}</Badge>
+                <small>
+                  {c.quotes.length === 1
+                    ? "1 versión"
+                    : c.quotes.length + " versiones"}
+                </small>
+              </div>
+              <strong>
+                {money(c.draft ? totals(c.draft).total : latest(c)!.total)}
+              </strong>
+            </Row>
+          ))}
     </>
   );
 }
@@ -189,7 +222,7 @@ function Editor({ c, choices }: { c: Case; choices: Case[] }) {
         onSubmit={(e) => {
           e.preventDefault();
           void save(
-            (tx) => emitirCotizacion(tx, c.id, d, checked),
+            () => cmd("emitirCotizacion", c.id, d, checked),
             (v) => go(quote(c.id, String(v.number))),
           );
         }}
@@ -388,13 +421,7 @@ function Editor({ c, choices }: { c: Case; choices: Case[] }) {
           <button
             type="button"
             className="btn outline"
-            onClick={() =>
-              save((tx) => {
-                const a = sales(tx, c.id);
-                a.draft = d;
-                log(a, tx.role, "Borrador guardado");
-              })
-            }
+            onClick={() => save(() => cmd("saveDraft", c.id, d))}
           >
             Guardar borrador
           </button>
@@ -466,23 +493,23 @@ function Version({
   const active = q.token === latest(c)?.token,
     decision = q.decision,
     available = active && !decision && !c.closed && q.expires >= today();
-  const url = location.href.split("#")[0] + "#/cotizacion/" + q.token;
+  const url = publicUrl + "/#/cotizacion/" + q.token;
   const link = c.order ? order(c.order.id, "cotizaciones") : lead(c.id);
   function decide(result: Decision["status"]) {
     const value = external ? ref || result : ref;
     void save(
-      (tx) =>
-        registrarAprobacion(
-          tx,
+      () =>
+        cmd(
+          "registrarAprobacion",
           q.token,
           result,
           result === "Pendiente de revisión" ? selected : [],
           value,
-          external ? "Enlace local" : channel,
+          external ? "Enlace privado" : channel,
         ),
       undefined,
       undefined,
-      external ? "Cliente" : undefined,
+
       "Respuesta registrada",
     );
   }
@@ -511,12 +538,22 @@ function Version({
           {!active ? "Sustituida · " : ""}
           {status(q)}
         </Badge>
+        {!external && c.client.id && (
+          <a className="link" href={panel("clientes/" + c.client.id)}>
+            Carpeta del cliente
+          </a>
+        )}
         {!external && active && (
           <>
-            <a href={"#/cotizacion/" + q.token} className="link">
-              Vista del cliente
-            </a>
-            <CopyText text={url} label="Copiar enlace local" />
+            {q.expires >= today() && (
+              <>
+                <a href={url} target="_blank" rel="noreferrer" className="link">
+                  Vista del cliente
+                </a>
+                <CopyText text={url} label="Copiar enlace privado" />
+                <small>Enlace válido hasta el {fmt(q.expires)} (Lima)</small>
+              </>
+            )}
             {canIssue(c) && (
               <a className="link" href={quote(c.id, "editar")}>
                 Duplicar y editar
@@ -529,7 +566,7 @@ function Version({
             className="btn"
             onClick={() =>
               save(
-                (tx) => crearOrden(tx, c.id),
+                () => cmd("crearOrden", c.id),
                 (o) => go(order(o.id, "recepcion")),
               )
             }
@@ -546,7 +583,7 @@ function Version({
               className="btn"
               onClick={() =>
                 save(
-                  (tx) => resumeScope(tx, c.id),
+                  () => cmd("resumeScope", c.id),
                   () => go(link),
                 )
               }
@@ -560,7 +597,7 @@ function Version({
         style={{ "--gold": q.identity.colors.accent } as React.CSSProperties}
       >
         <div className="line">
-          <Brand identity={q.identity} />
+          <Brand identity={q.identity} home={external ? "#/" : panel()} />
           <strong>
             DEMOSTRACIÓN · {c.id} / V{q.number}
           </strong>
@@ -725,7 +762,7 @@ function Version({
           </div>
         </section>
       )}
-      {active && (
+      {active && q.expires >= today() && (
         <div className="buttons no-print">
           <Chat
             publicChat={external}
@@ -742,20 +779,12 @@ function Version({
                   ".\n" +
                   url
             }
-            confirm={
-              external
-                ? undefined
-                : (tx) => {
-                    const a = sales(tx, c.id);
-                    a.quotes[q.number - 1].sent = today();
-                    log(a, tx.role, "Envío simulado V" + q.number);
-                  }
-            }
+            confirm={external ? undefined : () => cmd("sent", c.id, q.number)}
           />
           {external && (
-            <button className="link" onClick={() => history.back()}>
-              Volver
-            </button>
+            <a href="#/" className="link">
+              Ir al inicio
+            </a>
           )}
         </div>
       )}
