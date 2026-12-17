@@ -10,9 +10,11 @@ import {
   Pause,
   Play,
   Rotate3D,
+  ArrowDownRight,
   X,
 } from "lucide-react";
 import { studio } from "../components/studio.js";
+import technician from "../assets/tecnico.webp";
 import photo from "../assets/diagnostico.jpg";
 import { useApp } from "../context/app";
 import { Brand, Chat, Missing } from "../components/UI";
@@ -24,23 +26,44 @@ function Studio() {
     const ctrl = new AbortController();
     void studio(ctrl.signal).catch(() => {
       const canvas = document.querySelector("canvas");
-      if (canvas) canvas.tabIndex = -1;
+      if (!ctrl.signal.aborted && canvas) {
+        canvas.tabIndex = -1;
+        canvas.closest(".stage")?.classList.add("fallback");
+      }
     });
     return () => ctrl.abort();
   }, []);
   return (
-    <div className="stage">
+    <div className="stage" role="group" aria-label="Del taller a la entrega">
       <div className="platform">
+        <div className="beam" aria-hidden="true" />
         <canvas
           tabIndex={0}
           aria-label="Vehículo en 3D. Usa las flechas para girar."
         />
+        <div className="technician">
+          <img
+            src={technician}
+            alt="Técnico ajustando la rueda trasera del deportivo"
+            draggable={false}
+          />
+        </div>
       </div>
       <div className="turn">
-        <span>
-          <Rotate3D /> Vista 360°
-        </span>
-        <div>
+        <div className="scenes">
+          <button id="work" aria-pressed="false">
+            <b>01</b>Reparación
+          </button>
+          <span className="track" aria-hidden="true">
+            <i />
+          </span>
+          <button id="finish" aria-pressed="true">
+            <b>02</b>Listo para entrega
+          </button>
+        </div>
+        <div className="rotation">
+          <Rotate3D aria-hidden="true" />
+          <span>Vista 360°</span>
           <button id="prev" aria-label="Girar a la izquierda">
             <ChevronLeft />
           </button>
@@ -51,8 +74,10 @@ function Studio() {
           <button id="next" aria-label="Girar a la derecha">
             <ChevronRight />
           </button>
+          <output id="deg" aria-live="off">
+            000°
+          </output>
         </div>
-        <output id="deg">000°</output>
       </div>
     </div>
   );
@@ -201,6 +226,11 @@ export function Public() {
               </a>
             ))}
           </nav>
+          <Chat
+            publicChat
+            title="Hablar con un asesor"
+            text="Hola, quisiera consultar sobre mi vehículo."
+          />
           <button
             className="burger"
             aria-label="Menú"
@@ -215,19 +245,26 @@ export function Public() {
         <>
           <section className="hero">
             <div className="wrap hero-inner">
-              <h1>
-                Evaluación y<br />
-                reparación de
-                <br /> vehículos de
-                <br />
-                <span>alta gama</span>
-              </h1>
-              <p>
-                Coordinamos el recojo, documentamos el diagnóstico y revisamos
-                contigo cada trabajo antes de empezar.
-              </p>
+              <div className="intro">
+                <div className="eyebrow">Taller especializado · Lima</div>
+                <h1>
+                  Mecánica de
+                  <br />
+                  <span>alta gama.</span>
+                </h1>
+                <p>
+                  Recogemos tu vehículo, te mostramos el diagnóstico y reparamos
+                  solo lo que autorices.
+                </p>
+                <a className="btn gold" href="#/evaluacion">
+                  Solicitar cotización <ArrowUpRight />
+                </a>
+              </div>
               <Studio />
-              <Actions />
+              <a className="discover" href="#/servicios">
+                <ArrowDownRight />
+                Servicios del taller
+              </a>
             </div>
           </section>
           <Services />

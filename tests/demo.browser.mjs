@@ -56,6 +56,19 @@ try {
   try {
     await p.goto(base);
     await p.waitForSelector(".stage.loaded", { timeout: 45000 });
+    // Con movimiento reducido, la entrega aparece quieta y ambas escenas se eligen a mano.
+    const mechanic = p.locator(".technician");
+    const opacity = () =>
+      mechanic.evaluate((el) => getComputedStyle(el).opacity);
+    assert.equal(await opacity(), "0");
+    await p.locator("#work").click();
+    assert.equal(await opacity(), "1");
+    assert.ok(
+      await mechanic.locator("img").evaluate((img) => img.naturalWidth > 0),
+    );
+    assert.equal(await p.locator("#work").getAttribute("aria-pressed"), "true");
+    await p.locator("#finish").click();
+    assert.equal(await opacity(), "0");
     await btn("Iniciar giro");
     await p.waitForFunction(
       () => document.querySelector("#deg").textContent !== "000°",
