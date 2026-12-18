@@ -1,5 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { Group } from "three";
+import { TextureLoader, Vector3 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { readFile } from "node:fs/promises";
 import {
   repair,
   exitTime,
@@ -8,30 +10,52 @@ import {
 } from "../src/components/studio/repair";
 import { uniform } from "../src/components/studio/uniform";
 
-// Keep the real joint solver, replacing only the geometry and network load.
-vi.mock("../src/components/studio/uniform", () => ({ uniform: vi.fn() }));
+// Exercise the production skeleton and skin weights without a browser or GPU.
 it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la derecha", async () => {
-  const node = () => new Group();
-  const limbs = [-1, 1].map((side) => ({
-    side,
-    thigh: node(),
-    calf: node(),
-    boot: node(),
-    sleeve: node(),
-    arm: node(),
-    glove: node(),
-  }));
-  const driver = node(),
-    hips = node();
-  uniform.mockResolvedValue({
-    root: node(),
-    torso: node(),
-    skull: node(),
-    hips,
-    driver,
-    limbs,
+  const loader = vi
+    .spyOn(GLTFLoader.prototype, "loadAsync")
+    .mockImplementation(async function (url) {
+      const asset = url.includes("uniforme") ? "uniforme.glb" : "rostro.glb";
+      const bytes = await readFile(
+        new URL("../src/assets/" + asset, import.meta.url),
+      );
+      return this.parseAsync(Uint8Array.from(bytes).buffer, "");
+    });
+  const image = vi
+    .spyOn(TextureLoader.prototype, "loadAsync")
+    .mockResolvedValue(null);
+  const rig = await uniform().finally(() => {
+    loader.mockRestore();
+    image.mockRestore();
   });
-  const { root, pose } = await repair();
+  const { driver, hips, limbs } = rig;
+  const { root, pose } = repair(rig);
+  const mesh = root.getObjectByName("uniform");
+  expect(mesh.isSkinnedMesh).toBe(true);
+  // Detect spikes caused by vertices assigned to the wrong limb at a bend.
+  const points = Array.from(
+    { length: mesh.geometry.attributes.position.count },
+    () => new Vector3(),
+  );
+  const faces = mesh.geometry.index.array;
+  for (const t of [0.54, 3.96, 4.57, 5.42, 6.5, 7.05]) {
+    pose(t);
+    root.updateMatrixWorld(true);
+    points.forEach((point, i) => mesh.getVertexPosition(i, point));
+    let longest = 0;
+    for (let i = 0; i < faces.length; i += 3) {
+      const a = points[faces[i]],
+        b = points[faces[i + 1]],
+        c = points[faces[i + 2]];
+      longest = Math.max(
+        longest,
+        a.distanceTo(b),
+        b.distanceTo(c),
+        c.distanceTo(a),
+      );
+    }
+    expect(longest).toBeLessThan(0.16);
+  }
   const bolts = [0.54, 1.82, 3.02].map((t) => {
     pose(t);
     expect(limbs[1].calf.position.y).toBeCloseTo(0.082);

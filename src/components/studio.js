@@ -1,4 +1,5 @@
 import { repair, exitTime, orbit, turnSpeed } from "./studio/repair";
+import { uniform } from "./studio/uniform";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -139,7 +140,9 @@ export async function studio(signal) {
     camera = new T.PerspectiveCamera(25, 1, 0.1, 40);
   const [car, mechanic] = await Promise.all([
     vehicle(),
-    repair().catch(() => null),
+    uniform()
+      .then(repair)
+      .catch(() => null),
   ]);
   if (mechanic) {
     mechanic.root.position.set(-0.956, 0, 1.495);
@@ -151,6 +154,7 @@ export async function studio(signal) {
   function dispose() {
     car.traverse((m) => {
       if (m.isMesh) {
+        m.skeleton?.dispose();
         m.geometry.dispose();
         m.material.uniforms?.shadowMapAO?.value.dispose();
         m.material.map?.dispose();

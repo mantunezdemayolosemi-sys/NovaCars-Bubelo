@@ -72,6 +72,7 @@ try {
     await p.getByRole("button", { name: "Pausar giro" }).press("Space");
     await p.getByRole("button", { name: "Iniciar giro" }).waitFor();
     await p.setViewportSize({ width: 1440, height: 960 });
+    assert.equal(await p.locator(".workshop, .workshop-detail").count(), 0);
     await link("Sobre nosotros");
     await p
       .getByRole("heading", { name: "Sobre nosotros", level: 1 })

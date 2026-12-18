@@ -1,5 +1,4 @@
 import * as T from "three";
-import { uniform } from "./uniform";
 
 export const exitTime = 8.05;
 export const turnSpeed = (2 * Math.PI) / 52;
@@ -48,6 +47,12 @@ function segment(mesh, a, b, length, side) {
   mesh.quaternion.setFromRotationMatrix(
     new T.Matrix4().makeBasis(x, axis, V().crossVectors(x, axis)),
   );
+}
+// Half-angle bones preserve the volume of the kneecap and elbow even
+// when the two adjacent segments are folded nearly back on themselves.
+function bend(joint, upper, lower) {
+  joint.position.copy(lower.position);
+  joint.quaternion.slerpQuaternions(upper.quaternion, lower.quaternion, 0.5);
 }
 function shadow(root, x, z) {
   const mesh = new T.Mesh(
@@ -114,8 +119,7 @@ function plant(t, i) {
   return { x: x + shift * cos(yaw), y, z: z - shift * sin(yaw), yaw, roll };
 }
 
-export async function repair() {
-  const { root, torso, hips, skull, limbs, driver } = await uniform();
+export function repair({ root, torso, hips, skull, limbs, driver }) {
   const feet = limbs.map(() => shadow(root, 0.61, 0.37)),
     contact = shadow(root, 1.35, 0.92),
     pad = shadow(root, 0.47, 0.36);
@@ -199,7 +203,7 @@ export async function repair() {
     );
     const plane = V(0, 0, 1).applyAxisAngle(up, yaw);
     const front = V(-1, 0, 0).applyAxisAngle(up, yaw);
-    const knees = limbs.map(({ side, thigh, calf, boot }, i) => {
+    const knees = limbs.map(({ side, thigh, calf, kneeBend, boot }, i) => {
       const foot = plant(t, i);
       orient(boot, foot.x, foot.y, foot.z, foot.yaw, foot.roll);
       const a = local(hips, 0, 0, 0.099 * side),
@@ -215,8 +219,9 @@ export async function repair() {
         pad.position.set(knee.x, 0.006, knee.z);
         pad.scale.setScalar(1 - unload);
       }
-      segment(thigh, a, knee, 0.44, plane);
-      segment(calf, knee, b, 0.43, plane);
+      segment(thigh, a, knee, 0.429, plane);
+      segment(calf, knee, b, 0.449, plane);
+      bend(kneeBend, thigh, calf);
       feet[i].position.set(
         foot.x - 0.055 * cos(foot.yaw),
         0.007,
@@ -253,7 +258,7 @@ export async function repair() {
     const grip = V(0.212, -0.073, 0.02).applyQuaternion(driver.quaternion);
     driver.position.copy(tip).lerp(hand.sub(grip), withdraw);
     driver.position.y += 0.072 * sin(PI * withdraw);
-    limbs.forEach(({ side, sleeve, arm, glove }, i) => {
+    limbs.forEach(({ side, sleeve, arm, elbowBend, glove }, i) => {
       const shoulder = local(torso, 0, 0.486, 0.194 * side);
       const palm = i
         ? local(driver, 0.212, -0.073, 0.02)
@@ -281,8 +286,9 @@ export async function repair() {
         0.311,
         0.325,
       );
-      segment(sleeve, shoulder, elbow, 0.314, plane);
-      segment(arm, elbow, palm, 0.313, plane);
+      segment(sleeve, shoulder, elbow, 0.257, plane);
+      segment(arm, elbow, palm, 0.31, plane);
+      bend(elbowBend, sleeve, arm);
     });
   }
   return { root, pose };

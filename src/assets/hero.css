@@ -496,7 +496,7 @@
   align-items: center;
   padding-block: clamp(46px, 5.4vw, 98px);
 }
-.workshop-copy :is(h1, h2) {
+.workshop-copy h1 {
   font-size: clamp(40px, 4.7vw, 84px);
   font-weight: 530;
   letter-spacing: -0.048em;
@@ -517,10 +517,6 @@
 .workshop-copy a,
 .workshop-detail a {
   margin-top: 24px;
-}
-.workshop-copy .link,
-.workshop-copy .link:hover {
-  color: var(--gold);
 }
 .workshop figure {
   position: relative;
@@ -574,7 +570,7 @@
   .workshop img {
     height: auto;
   }
-  .workshop-copy :is(h1, h2) {
+  .workshop-copy h1 {
     margin: 15px 0;
   }
 }

@@ -160,7 +160,7 @@ function Services({ full = false }: { full?: boolean }) {
     </section>
   );
 }
-function About({ full = false }: { full?: boolean }) {
+function About() {
   const { db } = useApp();
   return (
     <>
@@ -168,7 +168,7 @@ function About({ full = false }: { full?: boolean }) {
         <div className="wrap workshop-inner">
           <div className="workshop-copy">
             <div className="eyebrow">El taller · Lima</div>
-            {full ? <h1>Sobre nosotros</h1> : <h2>Sobre nosotros</h2>}
+            <h1>Sobre nosotros</h1>
             <p>
               En {db.identity.name} nos especializamos en el diagnóstico,
               mantenimiento y reparación de vehículos de alta gama.
@@ -178,48 +178,39 @@ function About({ full = false }: { full?: boolean }) {
               tablero. Lo primero es escucharte para entender qué cambió en tu
               auto y en qué momento lo notas.
             </p>
-            {full ? (
-              <a href="#/evaluacion" className="btn gold">
-                Solicitar cotización <ArrowUpRight />
-              </a>
-            ) : (
-              <a href="#/sobre-nosotros" className="link">
-                Conoce el taller <ArrowRight />
-              </a>
-            )}
+            <a href="#/evaluacion" className="btn gold">
+              Solicitar cotización <ArrowUpRight />
+            </a>
           </div>
           <figure>
             <img
               src={workshop}
               width="1536"
               height="1024"
-              loading={full ? "eager" : "lazy"}
               alt="Técnico inspeccionando el motor con una lámpara de mano"
             />
             <figcaption>Imagen ilustrativa</figcaption>
           </figure>
         </div>
       </section>
-      {full && (
-        <section className="wrap section workshop-detail">
-          <h2>Tu auto, en detalle</h2>
-          <div>
-            <p>
-              Desde el recojo en tu domicilio, registramos el kilometraje y el
-              estado de tu vehículo. En el taller contrastamos lo que nos
-              contaste con las pruebas de diagnóstico.
-            </p>
-            <p>
-              Te explicamos qué encontramos, qué conviene atender primero y
-              cuánto cuesta cada trabajo. Tú decides qué autorizar. Si surge
-              algo más, volvemos a consultarte antes de continuar.
-            </p>
-            <a className="link" href="#/como-trabajamos">
-              Cómo trabajamos <ArrowRight />
-            </a>
-          </div>
-        </section>
-      )}
+      <section className="wrap section workshop-detail">
+        <h2>Tu auto, en detalle</h2>
+        <div>
+          <p>
+            Desde el recojo en tu domicilio, registramos el kilometraje y el
+            estado de tu vehículo. En el taller contrastamos lo que nos contaste
+            con las pruebas de diagnóstico.
+          </p>
+          <p>
+            Te explicamos qué encontramos, qué conviene atender primero y cuánto
+            cuesta cada trabajo. Tú decides qué autorizar. Si surge algo más,
+            volvemos a consultarte antes de continuar.
+          </p>
+          <a className="link" href="#/como-trabajamos">
+            Cómo trabajamos <ArrowRight />
+          </a>
+        </div>
+      </section>
     </>
   );
 }
@@ -325,7 +316,6 @@ export function Public() {
             </div>
           </section>
           <Services />
-          <About />
           <Process />
         </>
       ) : section === "servicios" ? (
@@ -333,7 +323,7 @@ export function Public() {
       ) : section === "como-trabajamos" ? (
         <Process full />
       ) : section === "sobre-nosotros" ? (
-        <About full />
+        <About />
       ) : section === "evaluacion" ? (
         <RequestForm />
       ) : (

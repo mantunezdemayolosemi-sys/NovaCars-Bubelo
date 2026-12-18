@@ -6,13 +6,13 @@ En [Reparación](demo/inicio.jpg), la vista gira desde el primer instante. La ru
 
 La secuencia de 10,3 segundos se reproduce una vez. La velocidad aumenta progresivamente hasta una vuelta cada 52 segundos y se mantiene durante la entrega. Se puede pausar, volver a reproducir o adelantar la secuencia. Los controles manuales de giro se habilitan tras la salida del técnico. La animación se detiene fuera de pantalla. Con movimiento reducido se muestra el auto terminado y cada etapa se elige manualmente. Sin WebGL se utiliza una imagen del mismo vehículo.
 
-[Sobre nosotros](demo/nosotros.jpg) se abre desde el menú público o desde la portada en `#/sobre-nosotros`. Usa el nombre configurado en el panel y enlaza a la solicitud de cotización y al proceso de atención.
+[Sobre nosotros](demo/nosotros.jpg) tiene una página independiente en `#/sobre-nosotros`. Usa el nombre configurado en el panel y enlaza a la solicitud de cotización y al proceso de atención.
 
 La navegación pública y cada área operativa usan rutas independientes. El menú muestra Inicio y agrupa el trabajo diario en Atención, Taller, Clientes y Caja. Se despliega un grupo a la vez. Cada orden propone la siguiente acción y permite consultar las demás secciones en un selector. Inicio reúne búsquedas, tareas frecuentes, avisos y un resumen desplegable. Los estados incluyen texto y las listas se reorganizan para pantallas pequeñas.
 
 ## Recursos
 
-- La cabeza del técnico se adaptó a partir de la [malla base de MPFB2](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/3dobjs) y sus [variaciones anatómicas](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), publicadas bajo [CC0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md). La geometría del uniforme y la herramienta, las posturas y el recorrido están en `src/components/studio/`.
+- El rostro y la malla continua del uniforme del técnico se adaptaron a partir de la [malla base de MPFB2](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/3dobjs) y sus [variaciones anatómicas](https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data/targets/macrodetails), publicadas bajo [CC0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md). El archivo `src/assets/uniforme.glb` contiene la malla, los pliegues y los pesos de 15 huesos. Los huesos intermedios de los codos y rodillas conservan el volumen al flexionar las extremidades. La herramienta, las botas y la animación están en `src/components/studio/`.
 
 - [Ferrari 458 Italia de vicent091036](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modelo y mapa de oclusión del [ejemplo de Three.js](https://threejs.org/examples/webgl_materials_car.html). Se adaptaron materiales, encuadre e iluminación. La imagen estática procede de la escena.
 - [Switzer de Indian Type Foundry](https://www.fontshare.com/fonts/switzer). El binario se obtiene de Fontshare al compilar y se excluye del repositorio. Saira e IBM Plex se instalan mediante Fontsource.
