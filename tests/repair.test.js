@@ -64,6 +64,22 @@ it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la der
   });
   expect(bolts[0].distanceTo(bolts[1])).toBeGreaterThan(0.08);
   expect(bolts[1].distanceTo(bolts[2])).toBeGreaterThan(0.08);
+  // Finger curl, a braced palm and a weighted swing should be distinct,
+  // while the other hand stays on the handle even during the turn.
+  pose(0.49);
+  const closed = limbs[0].glove.morphTargetInfluences[0];
+  pose(4.15);
+  const open = limbs[0].glove.morphTargetInfluences[0];
+  expect(open - closed).toBeGreaterThan(0.65);
+  expect(
+    limbs[0].glove.position.distanceTo(limbs[0].calf.position),
+  ).toBeLessThan(0.12);
+  pose(6.98);
+  expect(limbs[0].glove.morphTargetInfluences[0]).toBeLessThan(open);
+  const grip = limbs[1].glove.position
+    .clone()
+    .sub(driver.position)
+    .applyQuaternion(driver.quaternion.clone().invert());
   pose(3.32);
   const knee = limbs[1].calf.position.clone();
   const ankle = limbs[0].boot.position.clone();
@@ -76,6 +92,11 @@ it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la der
   for (let frame = 0; frame < exitTime * 60; frame++) {
     const t = frame / 60;
     pose(t);
+    const handle = grip
+      .clone()
+      .applyQuaternion(driver.quaternion)
+      .add(driver.position);
+    expect(limbs[1].glove.position.distanceTo(handle)).toBeLessThan(0.001);
     const height = limbs.map(({ boot }) => {
       const roll = boot.rotation.z;
       return (
@@ -85,6 +106,22 @@ it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la der
       );
     });
     expect(Math.min(...height)).toBeCloseTo(0, 5);
+  }
+  // The standing boot pivots about the ball, not the centre of the ankle.
+  for (const [side, a, b] of [
+    [0, 5, 5.34],
+    [1, 5.48, 5.98],
+  ]) {
+    const footprint = (t) => {
+      pose(t);
+      const boot = limbs[side].boot;
+      return new Vector3(-0.147, -0.099, 0)
+        .applyQuaternion(boot.quaternion)
+        .add(boot.position);
+    };
+    const anchor = footprint(a);
+    const end = footprint(b);
+    expect(Math.hypot(end.x - anchor.x, end.z - anchor.z)).toBeLessThan(0.003);
   }
   pose(exitTime - 0.01);
   expect(root.visible).toBe(true);

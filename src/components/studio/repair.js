@@ -98,20 +98,30 @@ function plant(t, i) {
     }
     if (t <= a) break;
     const phase = T.MathUtils.clamp((t - a) / (b - a), 0, 1);
-    const f = ease(phase, 0, 1);
+    // The toe hangs back on push-off, then the lower leg swings through.
+    const f = ease(phase, 0, 1) - 0.065 * sin(PI * phase) ** 2;
+
     const arc = sin(PI * f);
     const lateral = (i ? 1 : -1) * (first ? 0.038 : 0.045) * arc;
     x = mix(x, u, f) + lateral * sin(heading);
     z = mix(z, v, f) + lateral * cos(heading);
     yaw = mix(yaw, heading, ease(phase, 0.05, 0.91));
-    air = arc * (first ? 0.046 : 0.054);
+    air = arc * (first ? 0.043 : 0.045) * (1 + 0.36 * cos(phase * PI));
     roll =
-      mix(roll, 0, ease(phase, 0.07, 0.81)) -
-      (first ? 0 : 0.1) * ease(phase, 0.53, 0.94) * (1 - ease(t, b, b + 0.12));
+      mix(roll, 0, ease(phase, 0.17, 0.82)) -
+      (first ? 0 : 0.148) *
+        ease(phase, 0.53, 0.94) *
+        (1 - ease(t, b, b + 0.12));
   }
-  // Swivel on the balls of the feet as the shoulders lead the turn.
-  if (!i) yaw -= 0.42 * ease(t, 5, 5.36) * (1 - ease(t, 5.36, 5.92));
-  else yaw -= 0.69 * ease(t, 5.48, 5.99) * (1 - ease(t, 5.99, 6.47));
+  // Keep the ball of the supporting foot fixed while the heel swivels,
+  // releasing that anchor only when the corresponding boot leaves the floor.
+  const fixedYaw = yaw;
+  const pivotPhase = i
+    ? 0.69 * ease(t, 5.48, 5.99) * (1 - ease(t, 5.99, 6.47))
+    : 0.42 * ease(t, 5, 5.36) * (1 - ease(t, 5.36, 5.92));
+  yaw -= pivotPhase;
+  x += 0.147 * (cos(yaw) - cos(fixedYaw));
+  z -= 0.147 * (sin(yaw) - sin(fixedYaw));
   const rad = roll > 0 ? 0.201 : -0.083;
   const y = 0.099 * cos(roll) + rad * sin(roll) + air;
   const pivot = rad * (cos(roll) - 1) - 0.099 * sin(roll);
@@ -124,25 +134,31 @@ export function repair({ root, torso, hips, skull, limbs, driver }) {
     contact = shadow(root, 1.35, 0.92),
     pad = shadow(root, 0.47, 0.36);
   const keyframes = [
-    [0, 0.836, 0.43, 0],
-    [3.46, 0.836, 0.43, 0],
-    [3.85, 0.865, 0.45, 0.008],
-    [4.12, 0.779, 0.485, -0.04],
-    [4.45, 0.618, 0.62, -0.111],
-    [4.83, 0.578, 0.841, -0.117],
-    [5.14, 0.625, 0.919, -0.055],
-    [5.38, 0.698, 0.928, 0.018],
-    [5.68, 0.751, 0.919, -0.036],
-    [5.95, 0.796, 0.911, -0.114],
-    [6.19, 0.89, 0.935, -0.263],
-    [6.48, 1.002, 0.912, -0.39],
-    [6.74, 1.165, 0.936, -0.486],
-    [7.02, 1.382, 0.912, -0.441],
-    [7.28, 1.646, 0.933, -0.414],
-    [7.54, 1.916, 0.906, -0.482],
-    [7.8, 2.196, 0.936, -0.551],
-    [8.06, 2.472, 0.911, -0.537],
-    [8.32, 2.752, 0.932, -0.492],
+    [0, 0.834, 0.428, 0],
+    [0.48, 0.822, 0.424, -0.012],
+    [1.09, 0.85, 0.445, 0.004],
+    [1.74, 0.826, 0.424, 0.031],
+    [2.18, 0.842, 0.433, 0.016],
+    [2.94, 0.818, 0.419, -0.027],
+    [3.36, 0.825, 0.423, -0.024],
+    [3.72, 0.857, 0.437, 0.004],
+    [3.99, 0.821, 0.45, -0.014],
+    [4.19, 0.742, 0.485, -0.067],
+    [4.46, 0.627, 0.638, -0.111],
+    [4.8, 0.593, 0.843, -0.109],
+    [5.11, 0.62, 0.934, -0.059],
+    [5.35, 0.692, 0.926, 0.028],
+    [5.64, 0.752, 0.934, -0.021],
+    [5.93, 0.786, 0.908, -0.123],
+    [6.18, 0.881, 0.936, -0.268],
+    [6.44, 0.988, 0.903, -0.383],
+    [6.73, 1.16, 0.945, -0.476],
+    [6.99, 1.362, 0.905, -0.447],
+    [7.27, 1.648, 0.94, -0.402],
+    [7.52, 1.921, 0.9, -0.483],
+    [7.77, 2.195, 0.942, -0.566],
+    [8.04, 2.483, 0.91, -0.537],
+    [8.31, 2.783, 0.933, -0.493],
   ];
   const path = new T.VectorKeyframeTrack(
     "hips",
@@ -154,53 +170,82 @@ export function repair({ root, torso, hips, skull, limbs, driver }) {
     root.visible = t < exitTime;
     if (!root.visible) return;
     const s = (a, b) => ease(t, a, b);
-    const lift = s(4.35, 5.36),
-      withdraw = s(3.4, 4.05),
-      walk = s(5.65, 6.66);
-    const pace = ((t - 6.5) * 2 * PI) / 1.045;
+    const stand = s(4.29, 5.19),
+      withdraw = s(3.39, 4.03),
+      walk = s(5.56, 6.62);
+    const pace = ((t - 6.46) * 2 * PI) / 1.055;
     const turn = (lead) =>
-      -1.55 * s(5.03 - lead, 6.17 - lead) - 1.49 * s(5.84 - lead, 6.75 - lead);
-    const yaw = turn(0) + 0.081 * walk * cos(pace);
-    const lean =
-      0.86 -
-      0.23 * withdraw +
-      0.29 * s(3.86, 4.39) -
-      0.89 * lift +
-      0.068 * s(5.32, 6.18) -
-      0.025 * walk * sin(2 * pace);
-    // Three sockets. Pull off the wheel before reaching across to the next bolt.
-    const offset = s(0.96, 1.53) * 2.52 + s(2.04, 2.61) * 2.51;
-    const release = sin(PI * s(0.76, 1.66)) + sin(PI * s(1.88, 2.76));
+      -1.66 * s(5.06 - lead, 6.15 - lead) - 1.38 * s(5.92 - lead, 6.62 - lead);
+    const yaw = turn(0) + 0.096 * walk * cos(pace);
+    const breath = sin(2.14 * t + 0.44);
+    // Withdraw along the socket axis, cross over, then seat each fastener.
+    const socket = (lead) =>
+      s(0.93 - lead, 1.32 - lead) * 2.513 + s(2.18 - lead, 2.59 - lead) * 2.514;
+    const offset = socket(0);
+    const release =
+      s(0.71, 1.04) - s(1.22, 1.55) + s(1.96, 2.25) - s(2.52, 2.81);
     const press =
-      s(0.12, 0.33) -
-      s(0.68, 0.84) +
-      s(1.54, 1.76) -
-      s(1.95, 2.11) +
-      s(2.63, 2.85) -
-      s(3.21, 3.45);
+      s(0.16, 0.32) -
+      s(0.59, 0.73) +
+      s(1.51, 1.67) -
+      s(1.85, 2.02) +
+      s(2.78, 2.94) -
+      s(3.19, 3.36);
     const [x, y, z] = path.evaluate(t);
-    const stroke = (0.028 * release - 0.018 * press) * (1 - withdraw);
+    const effort = (0.037 * press - 0.048 * release) * (1 - withdraw);
     orient(hips, x, y, z, yaw);
+    hips.rotation.x = 0.052 * walk * sin(pace - 0.4);
+    // Unload the knee before the hips rise. The chest follows the hips and
+    // settles once over the standing leg before the head leads the turn.
+    const back =
+      0.875 -
+      0.29 * withdraw +
+      0.216 * s(3.87, 4.29) -
+      0.778 * stand +
+      0.104 * s(5.21, 6.03) +
+      effort +
+      0.024 * breath -
+      0.018 * walk * sin(2 * pace - 0.22);
     const twist =
-      turn(0.144) -
-      0.11 * walk * cos(pace - 0.19) +
-      0.046 * sin(3 * t) * (1 - withdraw);
-    const back = lean + 0.06 * sin(t * 3.3) * (1 - withdraw) - stroke;
-    orient(torso, x + stroke, y, z, twist, back);
+      turn(0.126) -
+      0.125 * walk * cos(pace - 0.27) +
+      (0.091 * sin(offset) - 0.053 * release) * (1 - withdraw) -
+      0.132 * sin(PI * s(3.39, 5.12));
+    orient(torso, x - effort * 0.3, y + 0.003 * breath, z, twist, back);
     torso.rotation.x =
-      0.082 * sin(PI * s(3.86, 5.3)) + 0.046 * walk * sin(pace);
-    const neck = local(torso, -0.047, 0.652, 0);
-    const look = 0.71 + 0.105 * sin(3 * t) + 0.06 * press;
+      0.09 * sin(PI * s(3.89, 5.29)) +
+      0.058 * walk * sin(pace - 0.15) +
+      0.045 * sin(offset) * (1 - withdraw);
+    const neck = local(torso, -0.054, 0.643, 0);
+    // The eyes acquire the next bolt before the hands move, then check
+    // the wheel once more before turning towards the exit.
+    const target = socket(0.22);
+    const inspect = 1 - s(3.29, 4.06);
+    const gazePitch =
+      Math.atan2(neck.y - 0.357 - 0.058 * cos(target), Math.max(0.16, neck.x)) -
+      0.12;
+    const look =
+      inspect * gazePitch +
+      (1 - inspect) * (0.74 - 0.695 * s(4.29, 5.12)) +
+      0.103 * sin(PI * s(3.62, 4.39)) +
+      0.158 * sin(PI * s(4.9, 5.53)) +
+      0.024 * walk;
     orient(
       skull,
       neck.x,
       neck.y,
       neck.z,
-      turn(0.32) + 0.048 * sin(2.7 * t),
-      mix(look, 0.045, s(4.24, 5.23)) +
-        0.078 * sin(PI * s(5.07, 6.23)) +
-        0.022 * walk * sin(pace * 2 - 0.28),
+      turn(0.31) +
+        inspect *
+          Math.atan2(0.056 * sin(target) - neck.z, Math.max(0.27, neck.x)) +
+        0.034 * walk * cos(pace - 0.65),
+      look +
+        0.019 * breath +
+        0.023 * press +
+        0.016 * walk * sin(2 * pace - 0.82),
     );
+    skull.rotation.x =
+      0.073 * sin(target + 0.5) * inspect + 0.046 * sin(PI * s(5.03, 6.04));
     const plane = V(0, 0, 1).applyAxisAngle(up, yaw);
     const front = V(-1, 0, 0).applyAxisAngle(up, yaw);
     const knees = limbs.map(({ side, thigh, calf, kneeBend, boot }, i) => {
@@ -214,10 +259,10 @@ export function repair({ root, torso, hips, skull, limbs, driver }) {
         .addScaledVector(plane, side * 0.18);
       const knee = joint(a, b, pole, 0.445, 0.434);
       if (i) {
-        const unload = s(3.52, 4.36);
+        const unload = s(3.92, 4.41);
         knee.lerp(V(0.562, 0.082, 0.185), 1 - unload);
         pad.position.set(knee.x, 0.006, knee.z);
-        pad.scale.setScalar(1 - unload);
+        pad.scale.setScalar(1 - ease(knee.y, 0.082, 0.275));
       }
       segment(thigh, a, knee, 0.429, plane);
       segment(calf, knee, b, 0.449, plane);
@@ -227,62 +272,100 @@ export function repair({ root, torso, hips, skull, limbs, driver }) {
         0.007,
         foot.z + 0.055 * sin(foot.yaw),
       );
-      feet[i].scale.setScalar(0.96 - 0.34 * smoothAir(foot.y));
+      feet[i].scale.setScalar(0.96 - 0.37 * smoothAir(foot.y));
       return knee;
     });
     contact.position.set(x - 0.093, 0.006, z);
     const tip = V(
       -0.017 +
-        0.158 * release +
+        0.134 * release +
         0.068 * (1 - s(0.02, 0.32)) +
-        0.0016 * press * sin(77 * t),
+        0.00065 * press * sin(67 * t),
       0.357 + 0.058 * cos(offset),
       0.056 * sin(offset),
     );
-    const carry = local(hips, -0.36, -0.074 - 0.077 * lift, 0.254);
+    const carry = local(hips, -0.379, -0.052 - 0.091 * stand, 0.242);
     const free = local(
       hips,
-      -0.039 + 0.148 * cos(pace - 0.24) * walk,
-      -0.105 - 0.022 * walk * cos(pace - 0.24),
+      -0.054 + 0.103 * cos(pace - 0.43) * walk,
+      -0.108 - 0.021 * walk * cos(pace - 0.43),
       0.263,
     );
-    // Raise the socket clear of the rim, then let the wrench hang from the hand.
+    // Resist a brief torque pulse at each squeeze. The socket stays
+    // seated while the body and the battery recoil around its axis.
+    const pulse = (start) =>
+      t <= start ? 0 : Math.exp(-11 * (t - start)) * sin(35 * (t - start));
+    const torque = 0.108 * (pulse(0.31) + pulse(1.655) + pulse(2.94));
+    const drop = s(3.65, 4.84);
     const tilt =
-      0.055 +
-      0.12 * release +
-      0.022 * press * sin(55 * t) +
-      1.15 * s(3.65, 4.67) +
-      0.19 * walk * sin(pace);
-    driver.rotation.set(0, twist, tilt, "YXZ");
-    const hand = carry.lerp(free, s(4.02, 5.25));
-    const grip = V(0.212, -0.073, 0.02).applyQuaternion(driver.quaternion);
+      0.022 +
+      0.124 * release +
+      1.255 * drop +
+      0.1 * walk * sin(pace - 0.64) +
+      0.052 * sin(PI * s(4.49, 5.52));
+    driver.rotation.set(
+      torque + 0.062 * release - 0.055 * drop,
+      twist * withdraw,
+      tilt,
+      "YXZ",
+    );
+    const hand = carry.lerp(free, s(4.09, 5.26));
+    const grip = V(0.208, -0.07, 0.006).applyQuaternion(driver.quaternion);
     driver.position.copy(tip).lerp(hand.sub(grip), withdraw);
-    driver.position.y += 0.072 * sin(PI * withdraw);
+    driver.position.y += 0.098 * sin(PI * withdraw);
     limbs.forEach(({ side, sleeve, arm, elbowBend, glove }, i) => {
-      const shoulder = local(torso, 0, 0.486, 0.194 * side);
+      const shoulder = local(
+        torso,
+        -0.015 * (1 - withdraw) - 0.009 * press,
+        0.482 +
+          0.007 * breath -
+          (i ? 0.013 : 0) * drop +
+          0.008 * walk * side * sin(pace),
+        0.193 * side,
+      );
       const palm = i
-        ? local(driver, 0.212, -0.073, 0.02)
-        : local(driver, 0.109, -0.026, -0.018);
-      if (!i) {
-        const brace = knees[0].clone().add(V(0.057, 0.103, 0));
+        ? local(driver, 0.208, -0.07, 0.006)
+        : local(driver, 0.113, -0.032, -0.019);
+      if (i) {
+        glove.quaternion.copy(driver.quaternion);
+        glove.morphTargetInfluences[0] = 0.07 * (1 - press) * (1 - withdraw);
+      } else {
+        const brace = knees[0].clone().add(V(0.058, 0.091, -0.016));
         const swing = local(
           hips,
-          -0.073 - 0.168 * walk * cos(pace - 0.24),
-          -0.106 + walk * (0.031 * cos(pace - 0.24) - 0.009),
-          -0.256,
+          -0.072 - 0.184 * walk * cos(pace - 0.32),
+          -0.099 + walk * (0.036 * cos(pace - 0.32) - 0.006),
+          -0.263,
         );
-        palm.lerp(brace, s(3.29, 3.99)).lerp(swing, s(4.4, 5.35));
+        const support = s(3.26, 3.93),
+          off = s(4.49, 5.28);
+        palm.lerp(brace, support).lerp(swing, off);
+        palm.y += 0.053 * sin(PI * support) + 0.04 * sin(PI * off);
+        palm.z -= 0.047 * sin(PI * support);
+        // Open the support hand as the palm braces on the thigh, then
+        // allow the fingers to curl loosely as the arm swings free.
+        glove.morphTargetInfluences[0] =
+          0.17 + 0.79 * s(3.27, 3.63) - 0.42 * off + 0.075 * walk * sin(pace);
+        glove.rotation.set(
+          0.96 * (1 - support) + 1.38 * support * (1 - off) + 0.13 * off,
+          twist,
+          mix(
+            tilt * (1 - support) + 0.18 * support,
+            1.34 - 0.26 * walk * cos(pace - 0.54),
+            off,
+          ),
+          "YXZ",
+        );
       }
       glove.position.copy(palm);
-      glove.rotation.set(0, twist, i ? tilt * 0.64 : 0.33, "YXZ");
       const elbow = joint(
         shoulder,
         palm,
         plane
           .clone()
-          .multiplyScalar(side * 0.68)
+          .multiplyScalar(side * (0.48 + 0.34 * (1 - stand)))
           .addScaledVector(front, -1)
-          .addScaledVector(up, -0.65),
+          .addScaledVector(up, -0.69),
         0.311,
         0.325,
       );

@@ -205,6 +205,10 @@ export async function studio(signal) {
   const key = new T.DirectionalLight(0xf1f6ff, 1.42);
   key.position.set(-3, 6, 3);
   const glint = new T.PointLight(0xfff4df, 0, 4, 2);
+  // Keep the light count stable across the handoff to the vehicle.
+  const rimLight = new T.PointLight(0xfff0e2, 0, 2.8, 2);
+  car.add(rimLight);
+  rimLight.position.set(-2.01, 2.04, 2.37);
   const workLamp = new T.PointLight(0xffe6c5, 0, 1.3, 2);
   scene.add(
     key,
@@ -286,6 +290,7 @@ export async function studio(signal) {
     led.color.setScalar(0.19 + polished * 1.55);
     glint.position.set(2.65 - 5.3 * sweep, 1.94, 1.05);
     glint.intensity = travel * 7;
+    rimLight.intensity = mechanic ? 5.2 * (1 - ease(elapsed, 6.16, 7.73)) : 0;
     mechanic?.pose(elapsed);
     const phase =
       elapsed < 3.45

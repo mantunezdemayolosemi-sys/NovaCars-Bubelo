@@ -1,4 +1,6 @@
 import * as T from "three";
+import { workwear } from "./workwear";
+import { workGlove } from "./gloves";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -61,7 +63,7 @@ export async function uniform() {
     sole = 0x101114;
   const fabric = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.94,
+    roughness: 0.78,
     envMapIntensity: 0.69,
   });
   const steel = new T.MeshStandardMaterial({
@@ -97,7 +99,7 @@ export async function uniform() {
   root.add(body.scene);
   const mesh = body.scene.getObjectByName("uniform");
   mesh.geometry.computeVertexNormals();
-  mesh.material = fabric;
+  mesh.material = workwear();
   mesh.frustumCulled = false;
   const bone = (name) => mesh.skeleton.getBoneByName(name);
   const hips = bone("hips"),
@@ -124,14 +126,14 @@ export async function uniform() {
     mesh.material = new T.MeshStandardMaterial({
       map: texture,
       vertexColors: !texture,
-      roughness: 0.93,
+      roughness: 0.82,
       envMapIntensity: 0.89,
       color: texture ? new T.Color(1.26, 1.21, 1.17) : 0xffffff,
     });
     group.add(mesh);
     for (const s of [-1, 1]) {
       oval(0x261611, -0.092, 0.096, s * 0.033, 0.011, 0.006, 0.016);
-      oval(0x181515, -0.098, 0.109, s * 0.035, 0.006, 0.004, 0.022);
+      oval(0x211919, -0.096, 0.106, s * 0.035, 0.005, 0.003, 0.02);
     }
     // Build a swept hairline with shorter sides and a textured crown.
     const hair = new T.SphereGeometry(
@@ -164,8 +166,27 @@ export async function uniform() {
       );
     }
     hair.computeVertexNormals();
-    add(hair, 0x141316);
-    oval(0x141316, -0.072, 0.184, 0, 0.046, 0.032, 0.065, -0.22);
+    add(hair, 0x171517);
+    // Sweep short locks over the crown rather than a uniform silhouette.
+    let seed = 641;
+    const random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let j = 0; j < 205; j++) {
+      const azimuth = random() * Math.PI * 2;
+      const polar = 0.16 + 1.12 * random();
+      const x = 0.104 * Math.sin(polar) * Math.cos(azimuth) - 0.009;
+      const y = 0.116 + 0.113 * Math.cos(polar);
+      const z = 0.078 * Math.sin(polar) * Math.sin(azimuth);
+      const strand = new T.SphereGeometry(1, 6, 4).scale(
+        0.015 + random() * 0.011,
+        0.007 + random() * 0.005,
+        0.007,
+      );
+      strand
+        .rotateZ(-0.66 * Math.cos(azimuth) * polar - 0.18)
+        .rotateY(0.28 * Math.sin(azimuth));
+      add(strand, [0x141211, 0x221e1b, 0x191717][j % 3], x, y, z);
+    }
     oval(0x151416, 0.064, 0.083, 0, 0.037, 0.054, 0.061);
   });
   const limbs = [-1, 1].map((side) => {
@@ -190,12 +211,8 @@ export async function uniform() {
           0.074,
         );
     });
-    const glove = part(({ oval }) => {
-      oval(leather, 0, 0, 0, 0.054, 0.052, 0.043);
-      for (let j = 0; j < 4; j++)
-        oval(0x22252a, -0.035, -0.026 + 0.018 * j, 0, 0.017, 0.012, 0.036);
-      oval(0x202227, -0.009, 0.034, -side * 0.028, 0.032, 0.021, 0.018);
-    });
+    const glove = workGlove(side);
+    root.add(glove);
     return { side, thigh, calf, kneeBend, boot, sleeve, arm, elbowBend, glove };
   });
   const driver = part(({ oval, block, group }) => {
@@ -209,7 +226,9 @@ export async function uniform() {
     oval(0x656972, 0.104, 0, 0, 0.044, 0.035, 0.035);
     block(0x141519, 0.179, 0, 0, 0.163, 0.082, 0.079, 0.027);
     block(0x373a41, 0.18, 0.007, 0, 0.094, 0.079, 0.082, 0.015);
-    block(0xd59237, 0.18, 0.009, 0, 0.053, 0.014, 0.085);
+    block(0xb49463, 0.18, 0.009, 0, 0.053, 0.012, 0.085);
+    for (let j = 0; j < 4; j++)
+      block(0x101215, 0.227 + j * 0.006, 0.014, 0, 0.003, 0.022, 0.079, 0.001);
     block(leather, 0.208, -0.075, 0, 0.05, 0.117, 0.046, 0.009, -0.12);
     block(0x17191b, 0.203, -0.144, 0, 0.099, 0.047, 0.072, 0.01);
     block(0x6e7478, 0.202, -0.129, 0, 0.073, 0.008, 0.074);
