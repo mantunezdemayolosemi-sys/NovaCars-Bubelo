@@ -89,9 +89,27 @@ it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la der
   pose(5.36);
   expect(hips.position.y).toBeGreaterThan(0.9);
   // At least one boot is grounded even when the other foot is in the air.
+  const previous = new Map();
   for (let frame = 0; frame < exitTime * 60; frame++) {
     const t = frame / 60;
     pose(t);
+    // A discontinuity at either blend boundary would be visible even at 60 Hz.
+    for (const node of [
+      hips,
+      rig.torso,
+      rig.skull,
+      ...limbs.map((l) => l.boot),
+    ]) {
+      const last = previous.get(node);
+      if (last) {
+        expect(last.position.distanceTo(node.position)).toBeLessThan(0.08);
+        expect(last.rotation.angleTo(node.quaternion)).toBeLessThan(0.22);
+      }
+      previous.set(node, {
+        position: node.position.clone(),
+        rotation: node.quaternion.clone(),
+      });
+    }
     const handle = grip
       .clone()
       .applyQuaternion(driver.quaternion)
@@ -107,25 +125,39 @@ it("apoya la rodilla, ajusta tres pernos, se incorpora y sale caminando a la der
     });
     expect(Math.min(...height)).toBeCloseTo(0, 5);
   }
-  // The standing boot pivots about the ball, not the centre of the ankle.
+  // Both soles have distinct periods of support through the rise,
+  // the turn, and the diagonal walk. Check heel and toe for sliding.
   for (const [side, a, b] of [
-    [0, 5, 5.34],
-    [1, 5.48, 5.98],
+    [0, 4.1, 5.34],
+    [1, 5.55, 5.95],
+    [0, 6.05, 6.39],
+    [1, 6.68, 6.96],
+    [0, 7.18, 7.32],
+    [1, 7.61, 7.79],
   ]) {
-    const footprint = (t) => {
-      pose(t);
-      const boot = limbs[side].boot;
-      return new Vector3(-0.147, -0.099, 0)
+    const boot = limbs[side].boot;
+    const footprint = (x) =>
+      new Vector3(x, -0.099, 0)
         .applyQuaternion(boot.quaternion)
         .add(boot.position);
-    };
-    const anchor = footprint(a);
-    const end = footprint(b);
-    expect(Math.hypot(end.x - anchor.x, end.z - anchor.z)).toBeLessThan(0.003);
+    pose(a);
+    const toe = footprint(-0.201),
+      heel = footprint(0.083);
+    for (let t = a; t <= b; t += 1 / 60) {
+      pose(t);
+      expect(footprint(-0.201).distanceTo(toe)).toBeLessThan(0.001);
+      expect(footprint(0.083).distanceTo(heel)).toBeLessThan(0.001);
+    }
   }
-  pose(exitTime - 0.01);
+  const end = exitTime - 0.01;
+  pose(end);
   expect(root.visible).toBe(true);
-  expect(hips.position.x).toBeGreaterThan(2.4);
+  // The mechanic is mounted backwards on the rotating car. Measure
+  // travel towards screen right in world space, including the turn.
+  const right =
+    -(0.956 + hips.position.x) * Math.cos(orbit(end)) +
+    (1.495 - hips.position.z) * Math.sin(orbit(end));
+  expect(right).toBeGreaterThan(3.6);
   pose(exitTime);
   expect(root.visible).toBe(false);
   pose(0);
