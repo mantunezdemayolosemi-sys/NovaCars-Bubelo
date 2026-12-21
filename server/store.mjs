@@ -47,8 +47,10 @@ function privateQuote(db, token) {
   };
 }
 function project(db, user) {
-  if (user.id === 1) return db;
-  const copy = structuredClone(db);
+  const { intakes, ...visible } = db;
+  if (canSell(user.role)) visible.intake = intakes?.[user.id];
+  if (user.id === 1) return visible;
+  const copy = structuredClone(visible);
   copy.audit = [];
   copy.clicks = [];
   if (user.role === "Recepción") {

@@ -14,7 +14,7 @@
     "propuesta": "node docs/propuestas/v2/build.mjs",
     "test:propuesta": "npm run propuesta && node docs/propuestas/v2/verify.mjs",
     "preview": "node server/start.mjs",
-    "test:demo": "node tests/demo.browser.mjs",
+    "test:demo": "node tests/demo.browser.mjs && node tests/panel.browser.mjs",
     "test:server": "node tests/server.mjs"
   },
   "dependencies": {

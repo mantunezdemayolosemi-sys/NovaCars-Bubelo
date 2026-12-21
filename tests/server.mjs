@@ -70,6 +70,27 @@ try {
       ),
     );
   assert.equal((await call("staff/state", {}, tech)).db.cases.length, 0);
+  const draft = {
+    key: "test",
+    step: 2,
+    client: db.clients[0],
+    car: db.cars[0],
+    serviceId: "",
+    reason: "",
+    description: "",
+    next: "",
+    pickup: true,
+  };
+  await run("saveIntake", [draft]);
+  const ownerState = (await call("staff/state")).db;
+  assert.equal(ownerState.intake.key, draft.key);
+  assert.equal(ownerState.intakes, undefined);
+  const restrictedState = (await call("staff/state", {}, tech)).db;
+  assert.equal(restrictedState.intake, undefined);
+  assert.equal(restrictedState.intakes, undefined);
+  await run("saveIntake", [draft], tech, 400);
+  await run("startService", [draft], tech, 400);
+  await run("saveIntake", [null]);
   await run("assign", ["SOL-0006", user.id]);
   const restricted = (await call("staff/state", {}, tech)).db;
   assert.equal(restricted.cases.length, 1);

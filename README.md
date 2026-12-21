@@ -2,7 +2,7 @@
 
 Demo local de un taller automotriz en Lima. Los visitantes solicitan una cotización sin registrarse y reciben un enlace privado para revisarla. El personal opera desde un panel independiente. Ambas aplicaciones comparten una API de Node.js y una base SQLite.
 
-[Portada](docs/demo/inicio.jpg) · [Web móvil](docs/demo/inicio-movil.jpg) · [Panel](docs/demo/panel.jpg) · [Panel móvil](docs/demo/panel-movil.jpg) · [Cotización](docs/demo/cotizacion.jpg) · [Checklist](docs/demo/checklist.jpg) · [Fotos](docs/demo/fotos.jpg) · [Carpeta](docs/demo/carpeta.jpg) · [Reportes](docs/demo/reportes.jpg)
+[Portada](docs/demo/inicio.jpg) · [Web móvil](docs/demo/inicio-movil.jpg) · [Escritorio y celular](docs/demo/comparacion.jpg) · [Cotización](docs/demo/cotizacion.jpg) · [Checklist](docs/demo/checklist.jpg) · [Fotos](docs/demo/fotos.jpg) · [Carpeta](docs/demo/carpeta.jpg) · [Reportes](docs/demo/reportes.jpg)
 
 ## Arranque local
 
@@ -21,20 +21,27 @@ El servidor crea la base `taller.sqlite` en el mismo directorio privado del acce
 
 ## Recorrido del panel
 
-En **Inicio** busca por placa, nombre o código de orden. En celular abre **Menú**. Cada orden indica el siguiente paso y permite cambiar de sección.
+Desde **Inicio** puedes buscar por placa, cliente, teléfono, marca, modelo o número de servicio o cotización. El menú aparece a la izquierda en escritorio y abajo en celular. Cada perfil ve las secciones que le corresponden.
+
+### Comparar escritorio y celular
+
+En una computadora, abre el perfil de administración y elige **Comparar escritorio y celular** o entra directamente en [la comparación](http://localhost:4173/admin?comparar=1). La vista de celular simula un ancho de 390 píxeles. Ambas vistas comparten la sesión, la navegación, los filtros principales y los datos de la demo. Puedes desplazarte por cada una por separado. Para imprimir, usa **Volver al panel**.
+
+Los cambios que guardes afectan a la base compartida. Completa cada formulario en una sola vista y guarda una sola vez. Algunos campos en edición son independientes. Para presentar la demo sin cambiar registros, busca DEM006, abre su ficha, cambia entre Lista y Tablero en Servicios y explora la gráfica de Finanzas.
 
 | Necesidad | Dónde encontrarla |
 | --- | --- |
-| Atender una consulta | Atención → Solicitudes. La web crea la ficha de prospecto y Recepción verifica los datos antes de vincular al cliente y su vehículo. |
-| Cotizar e imprimir | Inicio → Preparar una cotización. Tras emitirla, usa **Copiar enlace privado** o la opción de impresión y PDF. |
-| Consultar el historial | Atención → Cotizaciones → Carpetas por cliente → Ana Bravo. Incluye fecha, vigencia, vehículo, importe, estado y versiones anteriores. |
-| Recibir un vehículo | Taller → Órdenes → OS-0002. Registra estado, pertenencias, fotos y una anotación por imagen. |
-| Ver o añadir fotos | Taller → Órdenes → OS-0006 → Fotos y anotaciones. Las imágenes de recepción y diagnóstico caducan 24 horas después de la entrega registrada, en hora de Lima. Las notas y los PDF permanecen. |
-| Revisar el trabajo | Inicio → Abrir el checklist → OS-0006. OS-0007 está en control de calidad. |
-| Cobrar y revisar deudas | Caja → Cobros y costos. OS-0008 tiene una deuda vencida de S/ 400. |
-| Ver la evolución | Caja → Reportes. Elige año e indicador, toca una barra para consultar un mes o usa **Ver año completo**. |
-| Administrar accesos | Configuración → Personal y permisos. Solo el administrador principal puede crear o desactivar cuentas, cambiar el perfil o restablecer una contraseña. |
-| Personalizar | Configuración permite ajustar identidad, servicios, tareas y política de entrega. |
+| Registrar un servicio | Inicio → Nuevo servicio. Busca un cliente o crea uno, selecciona el vehículo y registra el motivo. **Guardar y salir** permite retomar el borrador desde Inicio con la misma cuenta. |
+| Atender una consulta web | Servicios → Solicitudes. Verifica los datos antes de vincular el cliente y el vehículo. |
+| Cotizar e imprimir | Ficha del servicio → Cotización. Tras emitirla, usa el enlace privado o la opción de impresión y PDF. |
+| Consultar cotizaciones anteriores | Clientes → Ficha del cliente → Cotizaciones. Incluye fechas, vehículo, importe, estado y versiones. |
+| Recibir un vehículo | Servicios → OS-0002 → Recepción. Registra estado, pertenencias, fotos y anotaciones. |
+| Ver o añadir fotos | Servicios → OS-0006 → Fotos y anotaciones. Las imágenes de recepción y diagnóstico caducan 24 horas después de la entrega registrada, en hora de Lima. Las notas y los PDF permanecen. |
+| Revisar el checklist | Servicios → OS-0006 → Trabajos. OS-0007 está en control de calidad. |
+| Cobrar y revisar deudas | Finanzas → Saldos pendientes. OS-0008 tiene una deuda vencida de S/ 400 en los ejemplos iniciales. |
+| Ver la evolución | Finanzas → Resumen o Reportes. Elige un período y selecciona una barra para consultar un mes. |
+| Administrar accesos | Perfil → Personal y permisos. Solo el administrador principal puede crear o desactivar cuentas, cambiar perfiles o restablecer contraseñas. |
+| Personalizar | Perfil → Personalización de la empresa para identidad y colores. Perfil → Configuración para servicios, tareas y política de entrega. |
 
 **Trabajos aprobados** suma los importes finales autorizados en el período. **Pagos recibidos** suma el dinero cobrado en esas fechas, incluidas correcciones y pagos de órdenes anteriores. **Deuda pendiente** muestra lo que falta cobrar al cierre, incluidas deudas previas. Los saldos de cada mes no se suman para obtener la deuda anual.
 
@@ -49,7 +56,7 @@ La entrega exige pago completo. Si Administración habilita excepciones, cada sa
 
 ## Código y pruebas
 
-`src/site.tsx` y `src/main.tsx` son las entradas pública e interna. `src/pages`, `src/components`, `src/context` y `src/assets` contienen vistas, navegación y diseño. `src/services` y `src/utils` reúnen reglas compartidas, fechas de Lima y dinero en céntimos. `server` administra autenticación, permisos, SQLite, archivos y ejemplos. `scripts` genera la aplicación. `tests` y `.github/workflows` contienen las verificaciones.
+`src/site.tsx` y `src/main.tsx` son las entradas pública e interna. `src/admin`, `src/pages`, `src/components`, `src/context` y `src/assets` contienen vistas, navegación y diseño. `src/services` y `src/utils` reúnen reglas compartidas, fechas de Lima y dinero en céntimos. `server` administra autenticación, permisos, SQLite, archivos y ejemplos. `scripts` genera la aplicación. `tests` y `.github/workflows` contienen las verificaciones.
 
 ```sh
 npm run check

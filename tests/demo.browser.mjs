@@ -96,19 +96,21 @@ try {
     await field("username", "admin");
     await field("password", password);
     await btn("Iniciar sesión");
-    await visible("Inicio del taller");
-    await btn("Atención");
-    await link("Solicitudes");
-    await p.locator(".record").filter({ hasText: "Cliente Prueba" }).click();
+    await visible("Pendientes");
+    await link("Servicios");
+    await btn("Solicitudes");
+    await p.locator(".srow").filter({ hasText: "Cliente Prueba" }).click();
     await field("summary", "Confirmado");
     await p.locator("[name=confirm]").check();
     await btn("Guardar seguimiento");
     await idle();
     await btn("Vincular y preparar cotización");
-    await visible("Plantilla de cotización");
+    await visible("Presupuesto inicial");
     await p.locator('path[aria-label="Capó"]').first().press("Enter");
     await btn("Emitir cotización");
     await p.locator(".print").waitFor();
+    await p.getByRole("button", { name: "Imprimir o guardar PDF" }).waitFor();
+    await p.locator(".print .facts").waitFor();
     await p.emulateMedia({ media: "print" });
     await p.evaluate(() => document.fonts.ready);
     const print = await p.pdf({ preferCSSPageSize: true });
@@ -142,6 +144,8 @@ try {
     await btn("Confirmar recepción");
     await visible("Evaluación técnica");
     await p.locator("textarea").first().fill("Marcha estable");
+    for (const item of await p.locator(".examitem summary").all())
+      await item.click();
     for (const select of await p.locator(".testrow select").all())
       await select.selectOption("Sin observaciones");
     await p.getByLabel("Fuente o motivo").fill("Registro del cliente");
@@ -182,7 +186,7 @@ try {
     }
     await btn("Aprobar todo");
     await idle();
-    await link("Ver orden");
+    await btn("Resumen");
     await link("Abrir el checklist");
     await p.locator(".workrow").first().waitFor();
     for (const box of await p.locator(".workrow input[type=checkbox]").all())
@@ -211,8 +215,8 @@ try {
     await field("feedback", "Conforme");
     await btn("Confirmar entrega");
     await idle();
-    await btn("Caja");
-    await link("Reportes");
+    await link("Finanzas");
+    await btn("Reportes");
     await visible("Margen directo");
     await p
       .locator(".record")
@@ -232,6 +236,10 @@ try {
         "sobre-nosotros",
         "evaluacion",
         "panel",
+        "panel/servicios",
+        "panel/servicios?tablero=1",
+        "panel/nuevo",
+        "panel/finanzas",
         "panel/solicitudes",
         "panel/pendientes",
         "panel/clientes",
@@ -261,39 +269,42 @@ try {
     await visible("Evaluación técnica");
     await at("panel");
     const menu = p.locator("#main-menu");
-    assert.equal(await menu.locator(".nav-group button").count(), 4);
+    assert.deepEqual(await menu.locator("a").allTextContents(), [
+      "Inicio",
+      "Servicios",
+      "Clientes",
+      "Finanzas",
+    ]);
     assert.equal(await menu.locator(".nav-group a:visible").count(), 0);
     await p.getByRole("searchbox").fill("DE-M006");
-    await p.locator(".lookup a").filter({ hasText: "OS-0006" }).click();
+    await p.locator(".results a").filter({ hasText: "OS-0006" }).click();
     await link("Abrir el checklist");
     await p.locator(".workrow").first().waitFor();
-    await p.getByLabel("Sección de la orden").selectOption("historial");
+    await btn("Historial");
     await p.waitForURL("**/OS-0006/historial");
     await p.setViewportSize({ width: 360, height: 820 });
-    await btn("Menú del panel");
-    await btn("Atención");
-    await btn("Taller");
-    assert.equal(await menu.getByText("Solicitudes").isVisible(), false);
-    await link("Checklist");
-    await p.locator(".record").filter({ hasText: "OS-0006" }).click();
-    await p.locator(".workrow").first().waitFor();
-    await link("Inicio");
+    await link("Servicios");
+    await btn("Tablero");
+    await p.locator(".lane").first().waitFor();
+    await btn("Lista");
+    await p.getByRole("searchbox").fill("OS-0006");
+    await p.locator(".srow[href]").click();
     await p
-      .locator(".tasks a")
-      .filter({ hasText: "Registrar un cobro" })
-      .click();
-    await p.getByRole("searchbox").fill("DEM008");
+      .getByLabel("Sección del servicio")
+      .selectOption({ label: "Trabajos" });
+    await p.locator(".workrow").first().waitFor();
+    await link("Finanzas");
+    await btn("Saldos pendientes");
+    await link("Registrar un cobro");
+    await p.locator("main").getByRole("searchbox").fill("DEM008");
     await p.locator(".record").filter({ hasText: "OS-0008" }).click();
     await visible("Compromiso vencido");
     await link("Inicio");
-    await p
-      .locator(".tasks a")
-      .filter({ hasText: "Preparar una cotización" })
-      .click();
-    await visible("Plantilla de cotización");
+    await link("Nuevo servicio");
+    await visible("Buscar cliente o vehículo");
     await p.setViewportSize({ width: 1440, height: 900 });
     await at("panel/ordenes");
-    await p.getByRole("searchbox").fill("OS-0006");
+    await p.locator("main").getByRole("searchbox").fill("OS-0006");
     await p.locator(".orderline").first().waitFor();
     assert.equal(await p.locator(".orderline").count(), 1);
     await at("panel/ordenes/OS-0023/fotos");
@@ -306,6 +317,7 @@ try {
       .filter({ hasText: "Cliente Prueba" })
       .first()
       .click();
+    await btn("Cotizaciones");
     await visible("Cotizaciones (3)");
     await at("panel/reportes");
     assert.equal(await p.locator(".months button").count(), 12);
@@ -324,7 +336,7 @@ try {
     await field("username", "tecnico");
     await field("password", password);
     await btn("Iniciar sesión");
-    await visible("Inicio del taller");
+    await visible("Pendientes");
     await at("panel/cobros");
     await visible("Tu perfil no tiene acceso");
     await at("panel/configuracion");

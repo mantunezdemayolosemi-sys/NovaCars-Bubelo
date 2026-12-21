@@ -1,4 +1,10 @@
-import { type Tx, type Draft, type Evidence, canSell } from "./model";
+import {
+  type Tx,
+  type Intake,
+  type Draft,
+  type Evidence,
+  canSell,
+} from "./model";
 import {
   sales,
   log,
@@ -38,10 +44,71 @@ import {
   configureIdentity,
   configureServices,
 } from "./admin";
-import { now, today, check } from "../utils/core";
+import { now, today, check, phone } from "../utils/core";
 
 // Lista cerrada. El servidor construye Tx con la sesión autenticada.
 export const commands = {
+  saveIntake(tx: Tx, d: Intake | null) {
+    check(canSell(tx.role) && tx.userId, "Sin acceso.");
+    const drafts = (tx.db.intakes ??= {});
+    if (!d) {
+      delete drafts[tx.userId];
+      return;
+    }
+    check(
+      d.key &&
+        Number.isInteger(d.step) &&
+        d.step >= 1 &&
+        d.step <= 4 &&
+        JSON.stringify(d).length < 20000,
+      "Verifica el borrador.",
+    );
+    check(
+      !drafts[tx.userId] || drafts[tx.userId].key === d.key,
+      "Hay otro borrador guardado. Revisa Inicio.",
+    );
+    drafts[tx.userId] = d;
+  },
+  // Executed inside the existing SQLite transaction. Never trust stored client snapshots.
+  startService(tx: Tx, d: Intake) {
+    check(canSell(tx.role) && tx.userId, "Sin acceso.");
+    const db = tx.db;
+    const old = db.cases.find((c) => c.key === d.key);
+    if (old) return old;
+    const client = d.client.id
+      ? db.clients.find((p) => p.id === d.client.id)
+      : d.client;
+    const car = d.car.id ? db.cars.find((v) => v.id === d.car.id) : d.car;
+    const service = db.services.find((s) => s.id === d.serviceId);
+    check(
+      client && car && service,
+      "Comprueba los datos del cliente, vehículo y servicio.",
+    );
+    check(
+      client.id ||
+        !db.clients.some((p) => phone(p.phone) === phone(client.phone)),
+      "Ya existe ese teléfono. Busca la ficha en el primer paso.",
+    );
+    check(
+      !car.id || car.owner === client.id,
+      "El vehículo no pertenece al cliente.",
+    );
+    const c = register(tx, {
+      key: d.key,
+      client,
+      car,
+      service,
+      reason: d.reason,
+      description: d.description,
+      pickup: d.pickup,
+      owner: tx.by || "Recepción",
+      next: d.next || today(),
+      step: "Preparar cotización",
+    });
+    link(tx, c.id, client, car, client.id, car.id);
+    if (db.intakes?.[tx.userId]?.key === d.key) delete db.intakes[tx.userId];
+    return c;
+  },
   link,
   register,
   addCar,

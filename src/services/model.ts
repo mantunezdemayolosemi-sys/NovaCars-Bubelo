@@ -239,7 +239,21 @@ export type Reminder = {
   created: string;
   sent?: Event;
 };
+export type Intake = {
+  key: string;
+  step: number;
+  client: Client;
+  car: Car;
+  serviceId: string;
+  reason: string;
+  description: string;
+  pickup: boolean;
+  next: string;
+};
 export type DB = {
+  intakes?: Record<number, Intake>;
+  intake?: Intake; // Only the current staff member's draft is returned by the API.
+
   schema: 1;
   allowExceptions: boolean;
   audit: Event[];

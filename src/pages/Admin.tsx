@@ -17,7 +17,15 @@ export function Reminders() {
   const { db, params, save } = useApp();
   return (
     <>
-      <Title>Recordatorios</Title>
+      <Title
+        back={
+          params.get("car")
+            ? panel("vehiculos/" + params.get("car"))
+            : panel("clientes")
+        }
+      >
+        Mantenimientos y avisos
+      </Title>
       <details className="block" open={!!params.get("car")}>
         <summary>Nueva recomendación</summary>
         <Form
@@ -73,7 +81,8 @@ export function Reminders() {
           />
         </Form>
       </details>
-      {[...db.reminders]
+      {db.reminders
+        .filter((r) => !params.get("car") || params.get("car") === r.car)
         .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
         .map((r) => {
           const v = db.cars.find((a) => a.id === r.car)!,
@@ -137,9 +146,11 @@ export function Settings() {
           </a>
         }
       >
-        Configuración
+        {params.has("empresa")
+          ? "Personalización de la empresa"
+          : "Configuración"}
       </Title>
-      <section className="block stack">
+      <section className="block stack" hidden={!params.has("empresa")}>
         <h2>Identidad</h2>
         <div
           className="preview"
@@ -201,104 +212,116 @@ export function Settings() {
           </button>
         </div>
       </section>
-      <section className="block">
-        <h2>Política de entrega</h2>
-        <p>
-          El pago completo es obligatorio. Solo Administración puede autorizar
-          una excepción individual por el saldo vigente.
-        </p>
-        <Check
-          name="exceptions"
-          checked={db.allowExceptions}
-          onChange={(e) => {
-            const enabled = e.target.checked;
-            void save(() => cmd("configureDelivery", enabled));
-          }}
-        >
-          Habilitar excepciones con autorización administrativa
-        </Check>
-      </section>
-      <section id="templates" className="block stack">
-        <h2>Servicios y plantillas de checklist</h2>
-        <p>
-          Una tarea por línea. La revisión final es obligatoria para todas las
-          órdenes.
-        </p>
-        {services.map((s, i) => (
-          <div className="testrow" key={s.id}>
-            <Field
-              label="Servicio"
-              value={s.name}
-              onChange={(e) =>
-                edit(
-                  services.map((a, j) =>
-                    i === j ? { ...s, name: e.target.value } : a,
-                  ),
-                )
+      {!params.has("empresa") && (
+        <>
+          {" "}
+          <section className="block">
+            <h2>Política de entrega</h2>
+            <p>
+              El pago completo es obligatorio. Solo Administración puede
+              autorizar una excepción individual por el saldo vigente.
+            </p>
+            <Check
+              name="exceptions"
+              checked={db.allowExceptions}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                void save(() => cmd("configureDelivery", enabled));
+              }}
+            >
+              Habilitar excepciones con autorización administrativa
+            </Check>
+          </section>
+          <section id="templates" className="block stack">
+            <h2>Servicios y plantillas de checklist</h2>
+            <p>
+              Una tarea por línea. La revisión final es obligatoria para todas
+              las órdenes.
+            </p>
+            {services.map((s, i) => (
+              <div className="testrow" key={s.id}>
+                <Field
+                  label="Servicio"
+                  value={s.name}
+                  onChange={(e) =>
+                    edit(
+                      services.map((a, j) =>
+                        i === j ? { ...s, name: e.target.value } : a,
+                      ),
+                    )
+                  }
+                />
+                <label>
+                  Descripción
+                  <textarea
+                    value={s.detail}
+                    onChange={(e) =>
+                      edit(
+                        services.map((a, j) =>
+                          i === j ? { ...s, detail: e.target.value } : a,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Tareas
+                  <textarea
+                    rows={4}
+                    value={s.tasks.join("\n")}
+                    onChange={(e) =>
+                      edit(
+                        services.map((a, j) =>
+                          i === j
+                            ? { ...s, tasks: e.target.value.split("\n") }
+                            : a,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            ))}
+            <button
+              className="link"
+              onClick={() =>
+                edit([
+                  ...services,
+                  { id: uid(), name: "", detail: "", tasks: [] },
+                ])
               }
+            >
+              + Añadir servicio
+            </button>
+            <label>
+              Aviso de mantenimiento
+              <textarea value={text} onChange={(e) => change(e.target.value)} />
+            </label>
+            <button
+              className="btn"
+              onClick={() =>
+                save(() => cmd("configureServices", services, text))
+              }
+            >
+              Guardar plantillas
+            </button>
+          </section>
+          <details className="block">
+            <summary>Auditoría</summary>
+            <Log
+              events={[
+                ...db.audit,
+                ...db.cases.flatMap((c) =>
+                  c.history.map((e) => ({ ...e, text: c.id + " · " + e.text })),
+                ),
+              ].sort((a, b) => b.at.localeCompare(a.at))}
             />
-            <label>
-              Descripción
-              <textarea
-                value={s.detail}
-                onChange={(e) =>
-                  edit(
-                    services.map((a, j) =>
-                      i === j ? { ...s, detail: e.target.value } : a,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label>
-              Tareas
-              <textarea
-                rows={4}
-                value={s.tasks.join("\n")}
-                onChange={(e) =>
-                  edit(
-                    services.map((a, j) =>
-                      i === j ? { ...s, tasks: e.target.value.split("\n") } : a,
-                    ),
-                  )
-                }
-              />
-            </label>
-          </div>
-        ))}
-        <button
-          className="link"
-          onClick={() =>
-            edit([...services, { id: uid(), name: "", detail: "", tasks: [] }])
-          }
-        >
-          + Añadir servicio
-        </button>
-        <label>
-          Aviso de mantenimiento
-          <textarea value={text} onChange={(e) => change(e.target.value)} />
-        </label>
-        <button
-          className="btn"
-          onClick={() => save(() => cmd("configureServices", services, text))}
-        >
-          Guardar plantillas
-        </button>
-      </section>
-      <details className="block">
-        <summary>Auditoría</summary>
-        <Log
-          events={[
-            ...db.audit,
-            ...db.cases.flatMap((c) =>
-              c.history.map((e) => ({ ...e, text: c.id + " · " + e.text })),
-            ),
-          ].sort((a, b) => b.at.localeCompare(a.at))}
-        />
-      </details>
-      <button className="btn outline" onClick={reset}>
-        Restaurar datos de demostración
-      </button>
+          </details>
+          <button className="btn outline" onClick={reset}>
+            Restaurar datos de demostración
+          </button>
+        </>
+      )}
     </>
   );
 }

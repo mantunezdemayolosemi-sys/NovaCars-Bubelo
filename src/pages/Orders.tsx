@@ -1,6 +1,6 @@
 import { cmd } from "../services/commands";
 import { useState } from "react";
-import { ArrowRight, Camera, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   canSell,
   canWork,
@@ -8,7 +8,6 @@ import {
   jobs,
   stages,
   task,
-  type Role,
   type Job,
 } from "../services";
 import { order, lead, panel, go, useApp } from "../context/app";
@@ -37,36 +36,10 @@ import {
   match,
   money,
 } from "../utils/core";
+
 import { Photos, Reception, Evaluation, Delay } from "./Reception";
 import { Versions } from "./Quotes";
 import { Payments } from "./Reports";
-function nextStep(c: Job, role: Role) {
-  const o = c.order;
-  if (role === "Caja") return ["cobros", "Ver cobros y costos"];
-  if (
-    o.stage === "Lista para entregar" &&
-    canPay(role) &&
-    balance(c) > 0 &&
-    !o.authorization
-  )
-    return ["cobros", "Registrar el pago"];
-  const steps: Record<typeof o.stage, string[]> = {
-    "Cotización inicial aceptada": ["recepcion", "Coordinar el recojo"],
-    "Recojo coordinado": ["recepcion", "Recibir el vehículo"],
-    Recibida: ["evaluacion", "Evaluar el vehículo"],
-    "Evaluación en ruta y taller": ["evaluacion", "Continuar la evaluación"],
-    "Confirmación final": ["cotizaciones", "Revisar la cotización"],
-    "En trabajo": ["trabajo", "Abrir el checklist"],
-    "Control de calidad": ["trabajo", "Revisar la calidad"],
-    "En espera": ["trabajo", "Revisar el retraso"],
-    "Lista para entregar": ["entrega", "Preparar la entrega"],
-    "Devolución pendiente": ["entrega", "Registrar la devolución"],
-    Entregada:
-      balance(c) > 0 && canPay(role) ? ["cobros", "Revisar el saldo"] : [],
-    Cancelada: [],
-  };
-  return steps[o.stage];
-}
 function OrderRows({ list }: { list: Job[] }) {
   const { role } = useApp();
   if (!list.length) return <Empty />;
@@ -284,57 +257,17 @@ function Detail({ c }: { c: Job }) {
       ? [["historial", "Historial"]]
       : []),
   ];
-  const [key, instruction] = nextStep(c, role);
-  const next =
-    tabs.some((t) => t[0] === key) &&
-    key !== tab &&
-    !(tab === "entrega" && key === "cobros") &&
-    (role !== "Técnico" || ["evaluacion", "trabajo"].includes(key));
   if (!tabs.some((t) => t[0] === tab))
     return <Missing message="Sección sin acceso" to={order(id)} />;
   return (
     <>
-      <Title
-        back={tab === "resumen" ? panel("ordenes") : order(id)}
-        backText={
-          tab === "resumen" ? "Ver todas las órdenes" : "Resumen de la orden"
-        }
-      >
-        {id} · {c.car.plate || c.car.model}
-      </Title>
-      <div className="line">
-        <p>
-          {c.client.name} · {c.car.brand} {c.car.model} · {c.service.name}
-        </p>
-        <Badge warn={!!o.delay}>{o.stage}</Badge>
-      </div>
-      <div className="order-step">
-        <label>
-          Sección de la orden
-          <select value={tab} onChange={(e) => go(order(id, e.target.value))}>
-            {tabs.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {next && (
-          <a className="btn" href={order(id, key)}>
-            {instruction}
-            <ArrowRight />
-          </a>
-        )}
-      </div>
       {tab === "fotos" && <Photos c={c} />}
       {tab === "resumen" && (
         <>
-          {role !== "Caja" && (
-            <a className="photo-link" href={order(id, "fotos")}>
-              <Camera />
-              Fotos y anotaciones <ArrowRight />
-            </a>
-          )}
+          <h2>{c.service.name}</h2>
+          <p>
+            {c.reason} {c.description}
+          </p>
           {role === "Administración" && !o.delivery && (
             <details className="assign">
               <summary>Asignar técnico</summary>

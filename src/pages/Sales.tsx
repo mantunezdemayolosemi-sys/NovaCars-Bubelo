@@ -1,3 +1,5 @@
+import { Clients } from "../admin/Clients";
+import { New } from "../admin/UI";
 import { cmd } from "../services/commands";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -24,16 +26,7 @@ import {
   sources,
   type Case,
 } from "../services";
-import {
-  today,
-  carName,
-  fmt,
-  leadState,
-  match,
-  latest,
-  money,
-  status,
-} from "../utils/core";
+import { today, carName, fmt, leadState, match, latest } from "../utils/core";
 import { RequestForm } from "./Request";
 import { Versions } from "./Quotes";
 export function Leads() {
@@ -136,7 +129,7 @@ export function Leads() {
   );
 }
 function Lead({ c }: { c: Case }) {
-  const { db, save } = useApp();
+  const { db, save, path } = useApp();
   const { clients, cars } = matches(
     { db, role: "Recepción" },
     c.client.phone,
@@ -146,44 +139,39 @@ function Lead({ c }: { c: Case }) {
     [car, pick] = useState("");
   const active = !c.closed && !c.order,
     approved = latest(c)?.decision?.status === "Aprobada";
+  if (path[3] === "historial") return <Log events={c.history} />;
+  if (path[3] === "cotizaciones") return <Versions c={c} />;
   return (
     <>
-      <Title
-        back={panel("solicitudes")}
-        actions={
-          <>
-            {c.order && (
-              <a className="btn" href={order(c.order.id)}>
-                Ver orden
-              </a>
-            )}
-            {active && approved && (
-              <button
-                className="btn"
-                onClick={() =>
-                  save(
-                    () => cmd("crearOrden", c.id),
-                    (o) => go(order(o.id, "recepcion")),
-                  )
-                }
-              >
-                Crear orden
-              </button>
-            )}
-            <Chat
-              text={
-                "Hola, " +
-                (c.client.name || "buen día") +
-                ". Te escribimos por " +
-                c.reason +
-                "."
-              }
-            />
-          </>
-        }
-      >
-        {c.id} · {c.client.name || "Consulta"}
-      </Title>
+      <div className="buttons">
+        {c.order && (
+          <a className="btn" href={order(c.order.id)}>
+            Ver orden
+          </a>
+        )}
+        {active && approved && (
+          <button
+            className="btn"
+            onClick={() =>
+              save(
+                () => cmd("crearOrden", c.id),
+                (o) => go(order(o.id, "recepcion")),
+              )
+            }
+          >
+            Crear orden
+          </button>
+        )}
+        <Chat
+          text={
+            "Hola, " +
+            (c.client.name || "buen día") +
+            ". Te escribimos por " +
+            c.reason +
+            "."
+          }
+        />
+      </div>
       <div className="facts">
         <div>
           {c.client.phone}
@@ -370,7 +358,7 @@ function Lead({ c }: { c: Case }) {
           </Form>
         </details>
       )}
-      <Versions c={c} />
+      {!c.client.id && <Versions c={c} />}
       {active && (
         <details className="block">
           <summary>Cerrar atención</summary>
@@ -382,8 +370,6 @@ function Lead({ c }: { c: Case }) {
           </Form>
         </details>
       )}
-      <h2>Historial</h2>
-      <Log events={c.history} />
     </>
   );
 }
@@ -416,74 +402,14 @@ export function Directory() {
       <span>{c.km} km</span>
     </Row>
   );
-  const history = person
-    ? db.cases
-        .filter((c) => c.client.id === person.id)
-        .flatMap((c) => c.quotes.map((q) => ({ q, c })))
-        .sort(
-          (a, b) => b.q.date.localeCompare(a.q.date) || b.q.number - a.q.number,
-        )
-    : [];
-  if (person)
-    return (
-      <>
-        <Title back={panel("clientes")}>{person.name}</Title>
-        <p>
-          {person.phone} · {person.email} · {person.source}
-        </p>
-        <Check
-          name="contact"
-          checked={person.contact}
-          onChange={(e) => {
-            const active = e.target.checked;
-            void save(() => cmd("consent", id, active));
-          }}
-        >
-          Permitir avisos de mantenimiento
-        </Check>
-        <h2>Cotizaciones ({history.length})</h2>
-        {db.cases
-          .filter((c) => c.client.id === person.id && c.draft)
-          .map((c) => (
-            <Row key={c.id} href={quote(c.id, "editar")}>
-              <b>Borrador</b>
-              <span>{carName(c)}</span>
-              <code>{c.id}</code>
-              <span>Seguir editando</span>
-            </Row>
-          ))}
-        {!history.length && (
-          <Empty>Esta ficha aún no tiene cotizaciones emitidas.</Empty>
-        )}
-        {history.map(({ q, c }) => (
-          <Row key={q.token} href={quote(c.id, String(q.number))}>
-            <div>
-              <b>{fmt(q.date)}</b>
-              <small>
-                {c.id} · V{q.number}
-              </small>
-            </div>
-            <div>
-              {carName(c)}
-              <small>{c.service.name}</small>
-            </div>
-            <div>
-              {q.number !== latest(c)?.number ? "Sustituida · " : ""}
-              {status(q)}
-              <small>Vigencia hasta {fmt(q.expires)}</small>
-            </div>
-            <strong>{money(q.total)}</strong>
-          </Row>
-        ))}
-        <h2>Vehículos</h2>
-        {db.cars.filter((c) => c.owner === id).map(carRow)}
-        <CarForm owner={id} />
-      </>
-    );
+  if (person) return <Clients />;
   if (vehicle)
     return (
       <>
-        <Title back={panel("vehiculos")}>
+        <Title
+          actions={<New client={vehicle.owner} car={vehicle.id} />}
+          back={panel("clientes/" + vehicle.owner)}
+        >
           {vehicle.brand} {vehicle.model} · {vehicle.plate}
         </Title>
         <a className="link" href={panel("clientes/" + vehicle.owner)}>
@@ -561,7 +487,7 @@ export function Directory() {
     </>
   );
 }
-function CarForm({ owner }: { owner?: string }) {
+export function CarForm({ owner }: { owner?: string }) {
   const { db, save } = useApp();
   return (
     <details className="block">
@@ -594,7 +520,7 @@ function CarForm({ owner }: { owner?: string }) {
   );
 }
 
-function Prospects({ query }: { query: string }) {
+export function Prospects({ query }: { query: string }) {
   const { db } = useApp();
   const entries = db.cases.filter(
     (c) =>

@@ -213,57 +213,75 @@ function PaymentPicker() {
     </>
   );
 }
-export function Reports() {
+export function Reports({
+  embedded,
+}: {
+  embedded?: {
+    start: string;
+    end: string;
+    change: (a: string, b: string) => void;
+  };
+} = {}) {
   const { db, role, path } = useApp(),
-    [start, from] = useState(
+    [ownStart, from] = useState(
       path[1] === "reportes" ? today().slice(0, 4) + "-01-01" : today(-29),
     ),
-    [end, to] = useState(today()),
+    [ownEnd, to] = useState(today()),
     [service, choose] = useState("");
   if (path[1] === "cobros" && path[2] === "registrar") return <PaymentPicker />;
-  const full = path[1] === "reportes";
+  const full = !!embedded || path[1] === "reportes";
+  const start = embedded?.start || ownStart,
+    end = embedded?.end || ownEnd;
   const data =
     start && end && start <= end
       ? report({ db, role }, start, end, service)
       : null;
   return (
     <>
-      <Title
-        actions={
-          !full && (
-            <a className="btn" href={panel("cobros/registrar")}>
-              Registrar un cobro
-            </a>
-          )
-        }
-      >
-        {full ? "Reportes" : "Cobros y costos"}
-      </Title>
+      {!embedded && (
+        <Title
+          actions={
+            !full && (
+              <a className="btn" href={panel("cobros/registrar")}>
+                Registrar un cobro
+              </a>
+            )
+          }
+        >
+          {full ? "Reportes" : "Cobros y costos"}
+        </Title>
+      )}{" "}
       {full && (
         <Annual
           start={start}
           end={end}
           service={service}
           range={(a, b) => {
+            if (embedded) return embedded.change(a, b);
             from(a);
             to(b);
           }}
         />
       )}
       <div className="filters">
-        <Field
-          label="Desde"
-          type="date"
-          value={start}
-          onChange={(e) => from(e.target.value)}
-        />
-        <Field
-          max={today()}
-          label="Hasta"
-          type="date"
-          value={end}
-          onChange={(e) => to(e.target.value)}
-        />
+        {!embedded && (
+          <>
+            {" "}
+            <Field
+              label="Desde"
+              type="date"
+              value={start}
+              onChange={(e) => from(e.target.value)}
+            />
+            <Field
+              max={today()}
+              label="Hasta"
+              type="date"
+              value={end}
+              onChange={(e) => to(e.target.value)}
+            />
+          </>
+        )}{" "}
         <label>
           Servicio
           <select value={service} onChange={(e) => choose(e.target.value)}>

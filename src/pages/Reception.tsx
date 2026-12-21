@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { api } from "../services/api";
 import { cmd } from "../services/commands";
 import { useState, useEffect } from "react";
@@ -528,11 +529,7 @@ export function Evaluation({ c }: { c: Job }) {
       </section>
     );
   return (
-    <section className="block">
-      <div className="line">
-        <h2>Evaluación técnica</h2>
-        <strong>{progress}</strong>
-      </div>
+    <section className="block assessment">
       <Form
         wide
         onSave={(_, button) => {
@@ -560,175 +557,208 @@ export function Evaluation({ c }: { c: Job }) {
           );
         }}
       >
-        <div className="fields">
-          <Field
-            label="Evaluador"
-            value={e.by}
-            onChange={(a) => edit({ by: a.target.value })}
-            required
-          />
-          <Field
-            type="date"
-            label="Fecha"
-            value={e.date}
-            onChange={(a) => edit({ date: a.target.value })}
-            required
-          />
-          <Field
-            label="Kilometraje"
-            type="number"
-            min={0}
-            value={e.km}
-            onChange={(a) => edit({ km: +a.target.value })}
-            required
-          />
-          <label>
-            Etapa
-            <select
-              value={e.phase}
-              onChange={(a) => edit({ phase: a.target.value })}
-            >
-              <option>En ruta</option>
-              <option>Taller</option>
-            </select>
-          </label>
-        </div>
-        <label>
-          Observaciones en ruta · Registra con el vehículo estacionado
-          <textarea
-            value={e.road}
-            onChange={(a) => edit({ road: a.target.value })}
-          />
-        </label>
-        {e.checks.map((t, i) => {
-          const original = o.exam.checks.find((a) => a.id === t.id);
-          const updateTest = (p: Partial<typeof t>) =>
-            edit({
-              checks: e.checks.map((v) =>
-                v.id === t.id ? { ...v, ...p, by: e.by } : v,
-              ),
-            });
-          return (
-            <div className="testrow" key={t.id}>
-              <Field
-                label={"Prueba " + (i + 1)}
-                value={t.name}
-                onChange={(a) => updateTest({ name: a.target.value })}
-              />
-              <label>
-                Resultado
-                <select
-                  value={t.result}
-                  onChange={(a) => updateTest({ result: a.target.value })}
-                >
-                  {[
-                    "Pendiente",
-                    "Sin observaciones",
-                    "Con hallazgo",
-                    "No aplica",
-                  ].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <Field
-                label="Observación"
-                placeholder={hints[i]}
-                value={t.notes}
-                onChange={(a) => updateTest({ notes: a.target.value })}
-              />
-              {original?.name !== t.name && (
-                <Field
-                  label="Motivo del cambio"
-                  value={t.reason}
-                  onChange={(a) => updateTest({ reason: a.target.value })}
-                />
-              )}
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          className="link"
-          onClick={() =>
-            edit({
-              checks: [
-                ...e.checks,
-                {
-                  id: uid(),
-                  name: "",
-                  notes: "",
-                  result: "Pendiente",
-                  by: e.by,
-                  reason: "",
-                },
-              ],
-            })
-          }
-        >
-          + Agregar prueba
-        </button>
-        <div className="fields">
-          <Field
-            label="Último mantenimiento (si se conoce)"
-            type="date"
-            value={e.last}
-            onChange={(a) => edit({ last: a.target.value })}
-          />
-          <Field
-            label="Fuente o motivo de fecha desconocida"
-            value={e.source}
-            onChange={(a) => edit({ source: a.target.value })}
-          />
-        </div>
-        {e.readings.map((s, i) => (
-          <div key={i} className="line">
+        <section className="examside">
+          <h2>Durante el traslado</h2>
+          <div className="fields">
             <Field
-              label="Sistema, temperatura, unidad, condición y valoración"
-              value={s}
-              onChange={(a) =>
-                edit({
-                  readings: e.readings.map((r, j) =>
-                    j === i ? a.target.value : r,
-                  ),
-                })
-              }
+              label="Evaluador"
+              value={e.by}
+              onChange={(a) => edit({ by: a.target.value })}
+              required
             />
-            <button
-              type="button"
-              onClick={() =>
-                edit({ readings: e.readings.filter((_, j) => i !== j) })
-              }
-            >
-              Quitar
+            <Field
+              type="date"
+              label="Fecha"
+              value={e.date}
+              onChange={(a) => edit({ date: a.target.value })}
+              required
+            />
+            <Field
+              label="Kilometraje"
+              type="number"
+              min={0}
+              value={e.km}
+              onChange={(a) => edit({ km: +a.target.value })}
+              required
+            />
+            <label>
+              Etapa
+              <select
+                value={e.phase}
+                onChange={(a) => edit({ phase: a.target.value })}
+              >
+                <option>En ruta</option>
+                <option>Taller</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Observaciones en ruta · Registra con el vehículo estacionado
+            <textarea
+              value={e.road}
+              onChange={(a) => edit({ road: a.target.value })}
+            />
+          </label>
+          <details>
+            <summary>Croquis y evidencias</summary>
+            <Diagram zones={o.receipt.zones} />
+            <Uploads files={files} update={update} existing={e.files} reports />
+          </details>
+        </section>
+        <section className="tests">
+          <div className="line">
+            <h2>Evaluación técnica</h2>
+            <strong>{progress}</strong>
+          </div>
+          <progress
+            aria-label="Pruebas completadas"
+            max={applicable(e).length || 1}
+            value={complete(e).length}
+          />
+          {e.checks.map((t, i) => {
+            const original = o.exam.checks.find((a) => a.id === t.id);
+            const updateTest = (p: Partial<typeof t>) =>
+              edit({
+                checks: e.checks.map((v) =>
+                  v.id === t.id ? { ...v, ...p, by: e.by } : v,
+                ),
+              });
+            return (
+              <details
+                className="examitem"
+                key={t.id}
+                open={!original || undefined}
+              >
+                <summary>
+                  <span>
+                    {i + 1}. {t.name || "Nueva prueba"}
+                  </span>
+                  <small>{t.result}</small>
+                  <ChevronDown size={16} />
+                </summary>
+                <div className="testrow">
+                  <Field
+                    label={"Prueba " + (i + 1)}
+                    value={t.name}
+                    onChange={(a) => updateTest({ name: a.target.value })}
+                  />
+                  <label>
+                    Resultado
+                    <select
+                      value={t.result}
+                      onChange={(a) => updateTest({ result: a.target.value })}
+                    >
+                      {[
+                        "Pendiente",
+                        "Sin observaciones",
+                        "Con hallazgo",
+                        "No aplica",
+                      ].map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <Field
+                    label="Observación"
+                    placeholder={hints[i]}
+                    value={t.notes}
+                    onChange={(a) => updateTest({ notes: a.target.value })}
+                  />
+                  {original?.name !== t.name && (
+                    <Field
+                      label="Motivo del cambio"
+                      value={t.reason}
+                      onChange={(a) => updateTest({ reason: a.target.value })}
+                    />
+                  )}
+                </div>
+              </details>
+            );
+          })}
+          <button
+            type="button"
+            className="link"
+            onClick={() =>
+              edit({
+                checks: [
+                  ...e.checks,
+                  {
+                    id: uid(),
+                    name: "",
+                    notes: "",
+                    result: "Pendiente",
+                    by: e.by,
+                    reason: "",
+                  },
+                ],
+              })
+            }
+          >
+            + Agregar prueba
+          </button>
+        </section>
+        <div className="examend">
+          <div className="fields">
+            <Field
+              label="Último mantenimiento (si se conoce)"
+              type="date"
+              value={e.last}
+              onChange={(a) => edit({ last: a.target.value })}
+            />
+            <Field
+              label="Fuente o motivo de fecha desconocida"
+              value={e.source}
+              onChange={(a) => edit({ source: a.target.value })}
+            />
+          </div>
+          {e.readings.map((s, i) => (
+            <div key={i} className="line">
+              <Field
+                label="Sistema, temperatura, unidad, condición y valoración"
+                value={s}
+                onChange={(a) =>
+                  edit({
+                    readings: e.readings.map((r, j) =>
+                      j === i ? a.target.value : r,
+                    ),
+                  })
+                }
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  edit({ readings: e.readings.filter((_, j) => i !== j) })
+                }
+              >
+                Quitar
+              </button>
+            </div>
+          ))}
+          <button
+            className="link"
+            type="button"
+            onClick={() => edit({ readings: [...e.readings, ""] })}
+          >
+            + Registrar lectura de escaneo
+          </button>
+          <h3>Comparar con la propuesta inicial</h3>
+          <p>
+            {latest(c)
+              ?.items.map((v) => v.name)
+              .join(" · ")}{" "}
+            {role !== "Técnico" && money(latest(c)!.total)}
+          </p>
+          <div className="buttons">
+            <button value="save" className="btn outline">
+              Guardar avance
+            </button>
+            <button value="same" className="btn">
+              Cerrar y ratificar propuesta
+            </button>
+            <button value="new" className="btn">
+              Cerrar y recotizar
             </button>
           </div>
-        ))}
-        <button
-          className="link"
-          type="button"
-          onClick={() => edit({ readings: [...e.readings, ""] })}
-        >
-          + Registrar lectura de escaneo
-        </button>
-        <Uploads files={files} update={update} existing={e.files} reports />
-        <h3>Comparar con la propuesta inicial</h3>
-        <p>
-          {latest(c)
-            ?.items.map((v) => v.name)
-            .join(" · ")}{" "}
-          {role !== "Técnico" && money(latest(c)!.total)}
-        </p>
-        <div className="buttons">
-          <button value="save" className="btn outline">
-            Guardar avance
-          </button>
-          <button value="same" className="btn">
-            Cerrar y ratificar propuesta
-          </button>
-          <button value="new" className="btn">
-            Cerrar y recotizar
-          </button>
         </div>
       </Form>
     </section>
